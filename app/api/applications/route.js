@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import Application from "@/models/Application";
 import Round from "@/models/Round";
+import Resume from "@/models/Resume";
 import { APPLICATION_STATUSES, isValidHttpUrl } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,7 @@ export async function GET(request) {
     const search = (searchParams.get("search") || "").trim();
     const status = (searchParams.get("status") || "").trim();
     const archived = (searchParams.get("archived") || "false").trim();
+    const resumeFilter = (searchParams.get("resumeId") || "").trim();
     const limitParam = parseInt(searchParams.get("limit") || "0", 10);
 
     const query = {};
@@ -44,6 +46,19 @@ export async function GET(request) {
       query.archivedAt = { $ne: null };
     } else if (archived !== "all") {
       query.archivedAt = null;
+    }
+
+    if (resumeFilter && resumeFilter !== "all") {
+      if (resumeFilter === "none") {
+        query.resumeId = null;
+      } else if (!mongoose.Types.ObjectId.isValid(resumeFilter)) {
+        return NextResponse.json(
+          { error: "Invalid resumeId filter" },
+          { status: 400 }
+        );
+      } else {
+        query.resumeId = resumeFilter;
+      }
     }
 
     if (status && status !== "all") {
@@ -68,25 +83,46 @@ export async function GET(request) {
 
     const applications = await cursor.lean();
     const appIds = applications.map((a) => a._id);
+    const resumeIds = [
+      ...new Set(
+        applications
+          .map((a) => (a.resumeId ? a.resumeId.toString() : null))
+          .filter(Boolean)
+      ),
+    ];
+
     let roundsByApp = new Map();
+    let resumeById = new Map();
 
-    if (appIds.length > 0) {
-      const rounds = await Round.find({ applicationId: { $in: appIds } })
-        .sort({ order: 1, createdAt: 1 })
-        .select("_id applicationId name order status result scheduledAt mode")
-        .lean();
+    const [rounds, resumes] = await Promise.all([
+      appIds.length > 0
+        ? Round.find({ applicationId: { $in: appIds } })
+            .sort({ order: 1, createdAt: 1 })
+            .select("_id applicationId name order status result scheduledAt mode")
+            .lean()
+        : Promise.resolve([]),
+      resumeIds.length > 0
+        ? Resume.find({ _id: { $in: resumeIds } })
+            .select("_id name archivedAt")
+            .lean()
+        : Promise.resolve([]),
+    ]);
 
-      roundsByApp = rounds.reduce((map, round) => {
-        const key = round.applicationId.toString();
-        if (!map.has(key)) map.set(key, []);
-        map.get(key).push(round);
-        return map;
-      }, new Map());
-    }
+    roundsByApp = rounds.reduce((map, round) => {
+      const key = round.applicationId.toString();
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(round);
+      return map;
+    }, new Map());
+
+    resumeById = new Map(resumes.map((r) => [r._id.toString(), r]));
 
     const hydrated = applications.map((app) => ({
       ...app,
       rounds: roundsByApp.get(app._id.toString()) || [],
+      resume: app.resumeId
+        ? resumeById.get(app.resumeId.toString()) || null
+        : null,
     }));
 
     return NextResponse.json({ applications: hydrated });
@@ -143,6 +179,13 @@ export async function POST(request) {
     if (body.resumeId) {
       if (!mongoose.Types.ObjectId.isValid(body.resumeId)) {
         return NextResponse.json({ error: "Invalid resumeId" }, { status: 400 });
+      }
+      const exists = await Resume.exists({ _id: body.resumeId });
+      if (!exists) {
+        return NextResponse.json(
+          { error: "Selected resume was not found" },
+          { status: 400 }
+        );
       }
       resumeId = body.resumeId;
     }

@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import Application from "@/models/Application";
 import Round from "@/models/Round";
+import Resume from "@/models/Resume";
 import { APPLICATION_STATUSES, isValidHttpUrl } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +42,13 @@ export async function GET(_request, context) {
       return NextResponse.json({ error: "Application not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ application });
+    const resume = application.resumeId
+      ? await Resume.findById(application.resumeId)
+          .select("_id name archivedAt")
+          .lean()
+      : null;
+
+    return NextResponse.json({ application: { ...application, resume } });
   } catch (error) {
     return handleDbError(error);
   }
@@ -148,6 +155,17 @@ export async function PATCH(request, context) {
     }
 
     await connectDB();
+
+    if (updates.resumeId) {
+      const exists = await Resume.exists({ _id: updates.resumeId });
+      if (!exists) {
+        return NextResponse.json(
+          { error: "Selected resume was not found" },
+          { status: 400 }
+        );
+      }
+    }
+
     const application = await Application.findByIdAndUpdate(
       id,
       { $set: updates },
@@ -158,7 +176,13 @@ export async function PATCH(request, context) {
       return NextResponse.json({ error: "Application not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ application });
+    const resume = application.resumeId
+      ? await Resume.findById(application.resumeId)
+          .select("_id name archivedAt")
+          .lean()
+      : null;
+
+    return NextResponse.json({ application: { ...application, resume } });
   } catch (error) {
     return handleDbError(error);
   }

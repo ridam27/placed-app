@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Plus,
   Search,
@@ -22,12 +22,28 @@ import { APPLICATION_STATUSES, formatDate } from "@/lib/constants";
 
 export default function ApplicationsClient() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [applications, setApplications] = useState([]);
+  const [resumes, setResumes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [resumeFilter, setResumeFilter] = useState(
+    () => searchParams.get("resumeId") || "all"
+  );
   const [archivedView, setArchivedView] = useState("false");
+
+  useEffect(() => {
+    fetch("/api/resumes?archived=all", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data.resumes)) {
+          setResumes(data.resumes);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingApp, setEditingApp] = useState(null);
@@ -42,6 +58,7 @@ export default function ApplicationsClient() {
       const params = new URLSearchParams();
       if (search.trim()) params.set("search", search.trim());
       if (statusFilter !== "all") params.set("status", statusFilter);
+      if (resumeFilter !== "all") params.set("resumeId", resumeFilter);
       params.set("archived", archivedView);
 
       const res = await fetch(`/api/applications?${params.toString()}`, {
@@ -60,7 +77,7 @@ export default function ApplicationsClient() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, archivedView]);
+  }, [search, statusFilter, resumeFilter, archivedView]);
 
   useEffect(() => {
     const timer = setTimeout(loadApplications, 200);
@@ -164,6 +181,22 @@ export default function ApplicationsClient() {
         </select>
 
         <select
+          value={resumeFilter}
+          onChange={(e) => setResumeFilter(e.target.value)}
+          aria-label="Filter by resume"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900"
+        >
+          <option value="all">All Resumes</option>
+          <option value="none">No Resume Selected</option>
+          {resumes.map((r) => (
+            <option key={r._id} value={r._id}>
+              {r.name}
+              {r.archivedAt ? " (Archived)" : ""}
+            </option>
+          ))}
+        </select>
+
+        <select
           value={archivedView}
           onChange={(e) => setArchivedView(e.target.value)}
           aria-label="Filter archived applications"
@@ -193,16 +226,16 @@ export default function ApplicationsClient() {
             <Briefcase className="h-5 w-5" />
           </div>
           <h2 className="mt-3 text-sm font-semibold text-slate-900">
-            {search || statusFilter !== "all" || archivedView === "true"
+            {search || statusFilter !== "all" || resumeFilter !== "all" || archivedView === "true"
               ? "No matching applications"
               : "No applications yet"}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            {search || statusFilter !== "all" || archivedView === "true"
+            {search || statusFilter !== "all" || resumeFilter !== "all" || archivedView === "true"
               ? "Try adjusting your search or filter settings."
               : "Add your first campus placement application to start tracking."}
           </p>
-          {!search && statusFilter === "all" && archivedView === "false" && (
+          {!search && statusFilter === "all" && resumeFilter === "all" && archivedView === "false" && (
             <button
               type="button"
               onClick={() => {
@@ -266,6 +299,16 @@ export default function ApplicationsClient() {
                       </dd>
                     </div>
                   </dl>
+
+                  {app.resume?.name && (
+                    <div className="mt-2.5 text-xs text-slate-500">
+                      <span className="font-medium text-slate-400">Resume: </span>
+                      <span className="text-slate-700">
+                        {app.resume.name}
+                        {app.resume.archivedAt ? " (Archived)" : ""}
+                      </span>
+                    </div>
+                  )}
 
                   <div className="mt-3 pt-2 border-t border-slate-100">
                     <div className="mb-1 text-[11px] font-medium text-slate-400">

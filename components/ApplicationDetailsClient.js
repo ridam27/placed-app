@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Calendar,
   IndianRupee,
+  FileText,
   AlertCircle,
 } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
@@ -202,7 +203,7 @@ export default function ApplicationDetailsClient({ id }) {
           </div>
         </div>
 
-        <dl className="mt-5 grid gap-4 sm:grid-cols-3">
+        <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3.5">
             <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
               <Calendar className="h-3.5 w-3.5" />
@@ -220,6 +221,27 @@ export default function ApplicationDetailsClient({ id }) {
             </dt>
             <dd className="mt-1 text-sm font-medium text-slate-900">
               {application.package || "Not specified"}
+            </dd>
+          </div>
+
+          <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-3.5">
+            <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+              <FileText className="h-3.5 w-3.5" />
+              <span>Resume Name</span>
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-slate-900">
+              {application.resume ? (
+                <Link href="/resumes" className="hover:underline">
+                  {application.resume.name}
+                  {application.resume.archivedAt && (
+                    <span className="ml-1.5 text-xs font-normal text-slate-500">
+                      (Archived)
+                    </span>
+                  )}
+                </Link>
+              ) : (
+                <span className="text-slate-400">Not selected</span>
+              )}
             </dd>
           </div>
 

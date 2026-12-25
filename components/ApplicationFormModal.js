@@ -10,6 +10,7 @@ const EMPTY_FORM = {
   package: "",
   applicationDate: "",
   status: "Applied",
+  resumeId: "",
   jobLink: "",
   jobDescription: "",
   additionalInfo: "",
@@ -23,8 +24,25 @@ export default function ApplicationFormModal({
 }) {
   const isEditing = Boolean(initialData?._id);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [resumes, setResumes] = useState([]);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    fetch("/api/resumes?archived=all", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && Array.isArray(data.resumes)) {
+          setResumes(data.resumes);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -36,6 +54,7 @@ export default function ApplicationFormModal({
         package: initialData.package || "",
         applicationDate: toDateInputValue(initialData.applicationDate),
         status: initialData.status || "Applied",
+        resumeId: initialData.resumeId ? String(initialData.resumeId) : "",
         jobLink: initialData.jobLink || "",
         jobDescription: initialData.jobDescription || "",
         additionalInfo: initialData.additionalInfo || "",
@@ -91,6 +110,7 @@ export default function ApplicationFormModal({
           package: form.package.trim(),
           applicationDate: form.applicationDate || new Date().toISOString(),
           status: form.status,
+          resumeId: form.resumeId || null,
           jobLink,
           jobDescription: form.jobDescription.trim(),
           additionalInfo: form.additionalInfo.trim(),
@@ -263,9 +283,27 @@ export default function ApplicationFormModal({
             />
           </div>
 
-          <p className="text-xs text-slate-500">
-            Resume name selection will be added in Phase 4 once the Resume Library is built.
-          </p>
+          <div>
+            <label htmlFor="resumeId" className="mb-1 block text-sm font-medium text-slate-700">
+              Resume Name <span className="text-xs font-normal text-slate-400">(optional, label only)</span>
+            </label>
+            <select
+              id="resumeId"
+              value={form.resumeId}
+              onChange={updateField("resumeId")}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+            >
+              <option value="">None (optional)</option>
+              {resumes
+                .filter((r) => !r.archivedAt || r._id === form.resumeId)
+                .map((r) => (
+                  <option key={r._id} value={r._id}>
+                    {r.name}
+                    {r.archivedAt ? " (Archived)" : ""}
+                  </option>
+                ))}
+            </select>
+          </div>
 
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
             <button
