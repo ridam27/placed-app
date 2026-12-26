@@ -1,29 +1,13 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
-import Reminder, { REMINDER_OFFSETS } from "@/models/Reminder";
+import Reminder from "@/models/Reminder";
 import Application from "@/models/Application";
 import Round from "@/models/Round";
 import { computeRemindAt, logActivity } from "@/lib/tracking";
+import { handleDbError } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
-
-function handleDbError(error) {
-  if (error.code === "MONGO_NOT_CONFIGURED") {
-    return NextResponse.json({ error: error.message }, { status: 503 });
-  }
-  if (error.name === "ValidationError") {
-    const first = Object.values(error.errors)[0];
-    return NextResponse.json(
-      { error: first?.message || "Validation failed" },
-      { status: 400 }
-    );
-  }
-  return NextResponse.json(
-    { error: error.message || "Internal server error" },
-    { status: 500 }
-  );
-}
 
 export async function GET(request) {
   try {

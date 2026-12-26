@@ -46,7 +46,7 @@ export default function Sidebar() {
           aria-label="Toggle navigation menu"
           className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
         >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          <Menu className="h-5 w-5" />
         </button>
       </header>
 

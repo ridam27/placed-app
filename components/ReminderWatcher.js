@@ -64,13 +64,14 @@ export default function ReminderWatcher() {
   }, [checkDueReminders]);
 
   const handleComplete = async (id) => {
-    setDueReminders((prev) => prev.filter((r) => r._id !== id));
     try {
-      await fetch(`/api/reminders/${id}`, {
+      const res = await fetch(`/api/reminders/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "Completed" }),
       });
+      if (!res.ok) return;
+      setDueReminders((prev) => prev.filter((r) => r._id !== id));
       window.dispatchEvent(new Event("placed:reminders-updated"));
     } catch {}
   };

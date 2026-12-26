@@ -7,35 +7,15 @@ import Resume from "@/models/Resume";
 import Reminder from "@/models/Reminder";
 import ActivityLog from "@/models/ActivityLog";
 import { APPLICATION_STATUSES, isValidHttpUrl } from "@/lib/constants";
-import { logActivity } from "@/lib/tracking";
+import { logActivity, syncAutoRoundReminders } from "@/lib/tracking";
+import { handleDbError } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
-
-function handleDbError(error) {
-  if (error.code === "MONGO_NOT_CONFIGURED") {
-    return NextResponse.json({ error: error.message }, { status: 503 });
-  }
-  if (error.name === "ValidationError") {
-    const first = Object.values(error.errors)[0];
-    return NextResponse.json(
-      { error: first?.message || "Validation failed" },
-      { status: 400 }
-    );
-  }
-  return NextResponse.json(
-    { error: error.message || "Internal server error" },
-    { status: 500 }
-  );
-}
-
-function validateId(id) {
-  return mongoose.Types.ObjectId.isValid(id);
-}
 
 export async function GET(_request, context) {
   try {
     const { id } = await context.params;
-    if (!validateId(id)) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json({ error: "Invalid application ID" }, { status: 400 });
     }
 
@@ -60,7 +40,7 @@ export async function GET(_request, context) {
 export async function PATCH(request, context) {
   try {
     const { id } = await context.params;
-    if (!validateId(id)) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json({ error: "Invalid application ID" }, { status: 400 });
     }
 
@@ -223,6 +203,18 @@ export async function PATCH(request, context) {
       }
     }
 
+    if (updates.companyName && updates.companyName !== prevApp.companyName) {
+      const appRounds = await Round.find({
+        applicationId: id,
+        scheduledAt: { $ne: null },
+      }).lean();
+      await Promise.all(
+        appRounds.map((round) =>
+          syncAutoRoundReminders({ application, round })
+        )
+      );
+    }
+
     const resume = application.resumeId
       ? nextResumeDoc ||
         (await Resume.findById(application.resumeId)
@@ -239,7 +231,7 @@ export async function PATCH(request, context) {
 export async function DELETE(_request, context) {
   try {
     const { id } = await context.params;
-    if (!validateId(id)) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
       return NextResponse.json({ error: "Invalid application ID" }, { status: 400 });
     }
 

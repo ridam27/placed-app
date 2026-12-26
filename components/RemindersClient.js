@@ -338,7 +338,6 @@ export default function RemindersClient() {
         return;
       }
       window.dispatchEvent(new Event("placed:reminders-updated"));
-      await loadData();
     } catch (err) {
       setError(err.message || "Network error.");
     } finally {
@@ -361,7 +360,6 @@ export default function RemindersClient() {
       }
       setDeleteTarget(null);
       window.dispatchEvent(new Event("placed:reminders-updated"));
-      await loadData();
     } catch (err) {
       setError(err.message || "Network error.");
     } finally {
@@ -460,16 +458,16 @@ export default function RemindersClient() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
             Reminders
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Scheduled tests automatically create a 1-day-before and on-the-day reminder. Completed reminders are removed automatically.
+            Scheduled tests auto-remind 1 day before and on the day. Completed reminders are removed.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {notifPerm === "default" && (
             <button
               type="button"
@@ -555,7 +553,6 @@ export default function RemindersClient() {
         open={formOpen}
         applications={applications}
         onClose={() => setFormOpen(false)}
-        onSaved={loadData}
       />
 
       <ConfirmModal

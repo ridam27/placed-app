@@ -2,31 +2,9 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import Resume from "@/models/Resume";
 import Application from "@/models/Application";
+import { handleDbError } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
-
-function handleDbError(error) {
-  if (error.code === "MONGO_NOT_CONFIGURED") {
-    return NextResponse.json({ error: error.message }, { status: 503 });
-  }
-  if (error.code === 11000) {
-    return NextResponse.json(
-      { error: "A resume with this name already exists." },
-      { status: 409 }
-    );
-  }
-  if (error.name === "ValidationError") {
-    const first = Object.values(error.errors)[0];
-    return NextResponse.json(
-      { error: first?.message || "Validation failed" },
-      { status: 400 }
-    );
-  }
-  return NextResponse.json(
-    { error: error.message || "Internal server error" },
-    { status: 500 }
-  );
-}
 
 export async function GET(request) {
   try {

@@ -16,10 +16,28 @@ import RoundFormModal from "@/components/RoundFormModal";
 import ConfirmModal from "@/components/ConfirmModal";
 import {
   formatDateTime,
-  getRoundVisualState,
   isValidHttpUrl,
-  ROUND_BADGE_STYLES,
 } from "@/lib/constants";
+
+function getStatusPillStyle(status) {
+  if (status === "Completed") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+  if (
+    status === "Email Received" ||
+    status === "Scheduled" ||
+    status === "In Progress" ||
+    status === "Awaiting Result"
+  ) {
+    return "bg-amber-50 text-amber-700 border-amber-200";
+  }
+  return "bg-slate-100 text-slate-600 border-slate-200";
+}
+
+function getResultPillStyle(result) {
+  if (result === "Cleared") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+  if (result === "Not Cleared") return "bg-rose-50 text-rose-700 border-rose-200";
+  if (result === "Awaiting Result") return "bg-amber-50 text-amber-700 border-amber-200";
+  return "bg-slate-100 text-slate-600 border-slate-200";
+}
 
 export default function RoundsSection({ applicationId }) {
   const [rounds, setRounds] = useState([]);
@@ -183,6 +201,7 @@ export default function RoundsSection({ applicationId }) {
       }
       setDeleteTarget(null);
       await loadRounds();
+      window.dispatchEvent(new Event("placed:reminders-updated"));
     } catch (err) {
       setError(err.message || "Network error while deleting round.");
     } finally {
@@ -253,6 +272,9 @@ export default function RoundsSection({ applicationId }) {
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Not Cleared
                 </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-full border-2 border-dashed border-slate-400 bg-white" /> Cancelled
+                </span>
               </div>
             </div>
             <RoundTimeline
@@ -266,9 +288,6 @@ export default function RoundsSection({ applicationId }) {
           {rounds.length > 0 && (
             <ul className="space-y-2.5">
               {rounds.map((round, index) => {
-                const visualState = getRoundVisualState(round);
-                const badgeStyle =
-                  ROUND_BADGE_STYLES[visualState] || ROUND_BADGE_STYLES.upcoming;
                 const isDragging = draggingId === round._id;
                 const locationValue = round.locationOrMeetingLink || "";
                 const locationIsUrl =
@@ -315,12 +334,18 @@ export default function RoundsSection({ applicationId }) {
 
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`rounded-full border px-2 py-0.5 text-xs font-medium ${badgeStyle}`}
+                              className={`rounded-full border px-2 py-0.5 text-xs font-medium ${getStatusPillStyle(
+                                round.status
+                              )}`}
                             >
                               {round.status}
                             </span>
                             {round.result && round.result !== "Pending" && (
-                              <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700">
+                              <span
+                                className={`rounded-full border px-2 py-0.5 text-xs font-medium ${getResultPillStyle(
+                                  round.result
+                                )}`}
+                              >
                                 Result: {round.result}
                               </span>
                             )}

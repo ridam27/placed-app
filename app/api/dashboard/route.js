@@ -66,7 +66,6 @@ export async function GET() {
               .lean(),
             Reminder.find({
               applicationId: { $in: activeIds },
-              remindAt: { $gte: new Date(now - 24 * 60 * 60 * 1000) },
             })
               .sort({ remindAt: 1 })
               .limit(6)
@@ -138,7 +137,6 @@ export async function GET() {
 
     return NextResponse.json({
       summary,
-      statusBreakdown: counts,
       recentApplications: hydratedRecent,
       upcomingEvents,
     });

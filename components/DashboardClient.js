@@ -22,7 +22,7 @@ const STAT_CARDS = [
   { key: "total", label: "Total Applications", icon: Layers, accent: "text-slate-900 bg-slate-100" },
   { key: "ongoing", label: "Ongoing", icon: Briefcase, accent: "text-amber-700 bg-amber-50" },
   { key: "awaitingResponse", label: "Awaiting Response", icon: Clock, accent: "text-violet-700 bg-violet-50" },
-  { key: "completed", label: "Completed (Selected)", icon: CheckCircle2, accent: "text-emerald-700 bg-emerald-50" },
+  { key: "completed", label: "Selected", icon: CheckCircle2, accent: "text-emerald-700 bg-emerald-50" },
   { key: "rejected", label: "Rejected", icon: XCircle, accent: "text-rose-700 bg-rose-50" },
 ];
 
@@ -54,6 +54,9 @@ export default function DashboardClient() {
 
   useEffect(() => {
     loadDashboard();
+    const onRefresh = () => loadDashboard();
+    window.addEventListener("placed:reminders-updated", onRefresh);
+    return () => window.removeEventListener("placed:reminders-updated", onRefresh);
   }, [loadDashboard]);
 
   const summary = data?.summary || {
@@ -113,11 +116,11 @@ export default function DashboardClient() {
         {STAT_CARDS.map(({ key, label, icon: Icon, accent }) => (
           <div
             key={key}
-            className="rounded-xl border border-slate-200 bg-white p-4"
+            className="flex min-w-0 flex-col justify-between rounded-xl border border-slate-200 bg-white p-4"
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
               <span className="text-xs font-medium text-slate-500">{label}</span>
-              <span className={`rounded-lg p-1.5 ${accent}`}>
+              <span className={`shrink-0 rounded-lg p-1.5 ${accent}`}>
                 <Icon className="h-4 w-4" />
               </span>
             </div>
@@ -128,9 +131,9 @@ export default function DashboardClient() {
         ))}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-3">
         {/* Recently Updated Applications */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-2">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 lg:col-span-2">
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <h2 className="text-base font-semibold text-slate-900">
               Recently Updated Applications
@@ -156,10 +159,10 @@ export default function DashboardClient() {
             <ul className="divide-y divide-slate-100">
               {recent.map((app) => (
                 <li key={app._id} className="py-3">
-                  <Link
-                    href={`/applications/${app._id}`}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-slate-50"
-                  >
+                    <Link
+                      href={`/applications/${app._id}`}
+                      className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-slate-50"
+                    >
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold text-slate-900">
                         {app.companyName}
@@ -197,7 +200,7 @@ export default function DashboardClient() {
         </section>
 
         {/* Upcoming Events */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <h2 className="text-base font-semibold text-slate-900">
               Upcoming Events
@@ -210,7 +213,7 @@ export default function DashboardClient() {
             <div className="py-8 text-center">
               <p className="text-sm font-medium text-slate-700">No upcoming events</p>
               <p className="mt-1 text-xs text-slate-500">
-                Schedule a hiring round date or add reminders (Phase 6) to see them here.
+                Schedule a hiring round date or add a reminder to see it here.
               </p>
             </div>
           ) : (

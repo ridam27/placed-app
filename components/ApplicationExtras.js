@@ -50,7 +50,6 @@ export default function ApplicationExtras({ applicationId }) {
       });
       if (res.ok) {
         window.dispatchEvent(new Event("placed:reminders-updated"));
-        await loadExtras();
       }
     } finally {
       setBusyId(null);

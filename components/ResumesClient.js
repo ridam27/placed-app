@@ -278,11 +278,13 @@ export default function ResumesClient() {
         </button>
       </div>
 
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
         <span className="text-xs text-slate-500">
           Referenced resumes cannot be deleted — archive them to preserve application links.
         </span>
         <select
+          id="resumeArchivedFilter"
+          name="archived"
           value={archivedView}
           onChange={(e) => setArchivedView(e.target.value)}
           aria-label="Filter archived resumes"
@@ -349,7 +351,7 @@ export default function ResumesClient() {
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-base font-semibold text-slate-900">
+                    <h2 className="min-w-0 break-words text-base font-semibold text-slate-900">
                       {resume.name}
                     </h2>
                     {isArchived && (

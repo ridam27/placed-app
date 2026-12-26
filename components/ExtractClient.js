@@ -9,6 +9,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Trash2,
+  Plus,
 } from "lucide-react";
 import {
   APPLICATION_STATUSES,
@@ -17,20 +18,26 @@ import {
   ROUND_STATUSES,
 } from "@/lib/constants";
 
-const EMPTY_EXTRACTED = {
-  companyName: "",
-  jobRole: "",
-  roundName: "",
-  roundDate: "",
-  roundTime: "",
-  mode: "Not Set",
-  meetingLink: "",
-  instructions: "",
-  applicationStatus: "",
-  roundStatus: "",
-  roundResult: "",
-  summaryNote: "",
-};
+function makeEmptyRound() {
+  return {
+    _key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name: "",
+    roundDate: "",
+    roundTime: "",
+    mode: "Not Set",
+    meetingLink: "",
+    instructions: "",
+    status: "Not Started",
+    result: "Pending",
+  };
+}
+
+function buildScheduledIso(round) {
+  if (!round?.roundDate) return null;
+  const time = round.roundTime || "09:00";
+  const parsed = new Date(`${round.roundDate}T${time}:00`);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
 
 export default function ExtractClient() {
   const router = useRouter();
@@ -51,9 +58,10 @@ export default function ExtractClient() {
     preselectedAppId ? "existing" : "new"
   );
   const [selectedAppId, setSelectedAppId] = useState(preselectedAppId);
-  const [roundAction, setRoundAction] = useState("new_round");
+  const [roundAction, setRoundAction] = useState("add_all");
   const [selectedRoundId, setSelectedRoundId] = useState("");
   const [updateAppStatus, setUpdateAppStatus] = useState(false);
+  const [updateAppDetails, setUpdateAppDetails] = useState(true);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -119,28 +127,49 @@ export default function ExtractClient() {
         return;
       }
 
-      const extracted = { ...EMPTY_EXTRACTED, ...data.extracted };
-      setReview(extracted);
+      const ext = data.extracted || {};
+      const extractedRounds = Array.isArray(ext.rounds)
+        ? ext.rounds.map((r, idx) => ({
+            ...makeEmptyRound(),
+            ...r,
+            _key: `${Date.now()}-${idx}`,
+            status: r.status || "Not Started",
+            result: r.result || "Pending",
+          }))
+        : [];
+
+      setReview({
+        companyName: ext.companyName || "",
+        jobRole: ext.jobRole || "",
+        package: ext.package || "",
+        jobDescription: ext.jobDescription || "",
+        additionalInfo: ext.additionalInfo || "",
+        applicationStatus: ext.applicationStatus || "",
+        summaryNote: ext.summaryNote || "",
+        rounds: extractedRounds,
+      });
       setModelUsed(data.model || "");
-      // Clear file from client state immediately — never retained.
       clearFile();
 
-      // Auto-suggest matching application (user still confirms before saving).
       if (preselectedAppId) {
         setTargetMode("existing");
         setSelectedAppId(preselectedAppId);
-      } else if (extracted.companyName) {
-        const needle = extracted.companyName.toLowerCase();
+      } else if (ext.companyName) {
+        const needle = ext.companyName.toLowerCase();
         const match = applications.find((a) =>
           a.companyName.toLowerCase().includes(needle)
         );
         if (match) {
           setTargetMode("existing");
           setSelectedAppId(match._id);
+        } else {
+          setTargetMode("new");
         }
       }
 
-      setUpdateAppStatus(Boolean(extracted.applicationStatus));
+      setRoundAction("add_all");
+      setUpdateAppStatus(Boolean(ext.applicationStatus));
+      setUpdateAppDetails(true);
     } catch (err) {
       setExtractError(err.message || "Network error during extraction.");
     } finally {
@@ -148,15 +177,32 @@ export default function ExtractClient() {
     }
   };
 
-  const updateReview = (key) => (e) => {
+  const updateField = (key) => (e) => {
     setReview((prev) => ({ ...prev, [key]: e.target.value }));
   };
 
-  const buildScheduledIso = () => {
-    if (!review?.roundDate) return null;
-    const time = review.roundTime || "09:00";
-    const parsed = new Date(`${review.roundDate}T${time}:00`);
-    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  const updateRound = (key, field) => (e) => {
+    const val = e.target.value;
+    setReview((prev) => ({
+      ...prev,
+      rounds: prev.rounds.map((r) =>
+        r._key === key ? { ...r, [field]: val } : r
+      ),
+    }));
+  };
+
+  const addEmptyRound = () => {
+    setReview((prev) => ({
+      ...prev,
+      rounds: [...prev.rounds, makeEmptyRound()],
+    }));
+  };
+
+  const removeRound = (key) => {
+    setReview((prev) => ({
+      ...prev,
+      rounds: prev.rounds.filter((r) => r._key !== key),
+    }));
   };
 
   const handleConfirmSave = async () => {
@@ -176,15 +222,16 @@ export default function ExtractClient() {
     } else if (!selectedAppId) {
       setSaveError("Select an existing application to update.");
       return;
-    } else if (roundAction === "update_round" && !selectedRoundId) {
-      setSaveError("Select which round to update.");
+    } else if (roundAction === "update_one" && !selectedRoundId) {
+      setSaveError("Select which existing round to update.");
       return;
     }
+
+    const validRounds = (review.rounds || []).filter((r) => r.name.trim());
 
     setSaving(true);
     try {
       let finalAppId = selectedAppId;
-      const scheduledAt = buildScheduledIso();
 
       if (targetMode === "new") {
         const appRes = await fetch("/api/applications", {
@@ -193,6 +240,9 @@ export default function ExtractClient() {
           body: JSON.stringify({
             companyName: review.companyName.trim(),
             jobRole: review.jobRole.trim(),
+            package: review.package.trim(),
+            jobDescription: review.jobDescription.trim(),
+            additionalInfo: review.additionalInfo.trim(),
             status: review.applicationStatus || "Applied",
             applicationDate: new Date().toISOString(),
           }),
@@ -204,77 +254,101 @@ export default function ExtractClient() {
         }
         finalAppId = appData.application._id;
 
-        if (review.roundName.trim()) {
+        for (const r of validRounds) {
           const roundRes = await fetch(`/api/applications/${finalAppId}/rounds`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              name: review.roundName.trim(),
-              status: review.roundStatus || "Email Received",
-              result: review.roundResult || "Pending",
-              scheduledAt,
-              mode: review.mode || "Not Set",
-              locationOrMeetingLink: review.meetingLink.trim(),
-              instructions: review.instructions.trim(),
+              name: r.name.trim(),
+              status: r.status || "Not Started",
+              result: r.result || "Pending",
+              scheduledAt: buildScheduledIso(r),
+              mode: r.mode || "Not Set",
+              locationOrMeetingLink: r.meetingLink.trim(),
+              instructions: r.instructions.trim(),
             }),
           });
-          const roundData = await roundRes.json();
           if (!roundRes.ok) {
-            setSaveError(roundData.error || "Application created, but round save failed.");
+            const roundData = await roundRes.json().catch(() => ({}));
+            setSaveError(
+              roundData.error || `Failed to add round "${r.name}".`
+            );
             return;
           }
         }
       } else {
+        const patchApp = {};
         if (updateAppStatus && review.applicationStatus) {
+          patchApp.status = review.applicationStatus;
+        }
+        if (updateAppDetails) {
+          if (review.package.trim()) patchApp.package = review.package.trim();
+          if (review.jobDescription.trim()) {
+            patchApp.jobDescription = review.jobDescription.trim();
+          }
+          if (review.additionalInfo.trim()) {
+            patchApp.additionalInfo = review.additionalInfo.trim();
+          }
+        }
+
+        if (Object.keys(patchApp).length > 0) {
           const patchRes = await fetch(`/api/applications/${selectedAppId}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ status: review.applicationStatus }),
+            body: JSON.stringify(patchApp),
           });
           const patchData = await patchRes.json();
           if (!patchRes.ok) {
-            setSaveError(patchData.error || "Failed to update application status.");
+            setSaveError(
+              patchData.error || "Failed to update application details."
+            );
             return;
           }
         }
 
-        if (roundAction === "new_round" && review.roundName.trim()) {
-          const roundRes = await fetch(
-            `/api/applications/${selectedAppId}/rounds`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                name: review.roundName.trim(),
-                status: review.roundStatus || "Email Received",
-                result: review.roundResult || "Pending",
-                scheduledAt,
-                mode: review.mode || "Not Set",
-                locationOrMeetingLink: review.meetingLink.trim(),
-                instructions: review.instructions.trim(),
-              }),
+        if (roundAction === "add_all") {
+          for (const r of validRounds) {
+            const roundRes = await fetch(
+              `/api/applications/${selectedAppId}/rounds`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  name: r.name.trim(),
+                  status: r.status || "Not Started",
+                  result: r.result || "Pending",
+                  scheduledAt: buildScheduledIso(r),
+                  mode: r.mode || "Not Set",
+                  locationOrMeetingLink: r.meetingLink.trim(),
+                  instructions: r.instructions.trim(),
+                }),
+              }
+            );
+            if (!roundRes.ok) {
+              const roundData = await roundRes.json().catch(() => ({}));
+              setSaveError(
+                roundData.error || `Failed to add round "${r.name}".`
+              );
+              return;
             }
-          );
-          const roundData = await roundRes.json();
-          if (!roundRes.ok) {
-            setSaveError(roundData.error || "Failed to add round.");
-            return;
           }
-        } else if (roundAction === "update_round" && selectedRoundId) {
-          const patchPayload = {
-            mode: review.mode || "Not Set",
-            locationOrMeetingLink: review.meetingLink.trim(),
-            instructions: review.instructions.trim(),
+        } else if (roundAction === "update_one" && selectedRoundId && validRounds[0]) {
+          const r = validRounds[0];
+          const scheduledAt = buildScheduledIso(r);
+          const patchRound = {
+            name: r.name.trim(),
+            mode: r.mode || "Not Set",
+            locationOrMeetingLink: r.meetingLink.trim(),
+            instructions: r.instructions.trim(),
+            status: r.status || "Not Started",
+            result: r.result || "Pending",
           };
-          if (review.roundName.trim()) patchPayload.name = review.roundName.trim();
-          if (review.roundStatus) patchPayload.status = review.roundStatus;
-          if (review.roundResult) patchPayload.result = review.roundResult;
-          if (scheduledAt) patchPayload.scheduledAt = scheduledAt;
+          if (scheduledAt) patchRound.scheduledAt = scheduledAt;
 
           const roundRes = await fetch(`/api/rounds/${selectedRoundId}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(patchPayload),
+            body: JSON.stringify(patchRound),
           });
           const roundData = await roundRes.json();
           if (!roundRes.ok) {
@@ -284,7 +358,11 @@ export default function ExtractClient() {
         }
       }
 
-      setSaveSuccess({ applicationId: finalAppId });
+      window.dispatchEvent(new Event("placed:reminders-updated"));
+      setSaveSuccess({
+        applicationId: finalAppId,
+        roundCount: roundAction === "none" ? 0 : validRounds.length,
+      });
       setReview(null);
       setEmailText("");
       clearFile();
@@ -303,7 +381,7 @@ export default function ExtractClient() {
           <span>AI Email Extraction</span>
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Paste email text or temporarily drop a screenshot/PDF. Files are processed in memory and discarded immediately — nothing is stored or saved automatically.
+          Paste email text or temporarily drop a screenshot/PDF. Extracts company, role, CTC/package, eligibility notes, and every hiring round — processed in memory and discarded immediately.
         </p>
       </div>
 
@@ -311,11 +389,21 @@ export default function ExtractClient() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
-            <span>Confirmed changes saved to MongoDB.</span>
+            <span>
+              Confirmed changes saved to MongoDB
+              {saveSuccess.roundCount > 0
+                ? ` (${saveSuccess.roundCount} round${
+                    saveSuccess.roundCount === 1 ? "" : "s"
+                  })`
+                : ""}
+              .
+            </span>
           </div>
           <button
             type="button"
-            onClick={() => router.push(`/applications/${saveSuccess.applicationId}`)}
+            onClick={() =>
+              router.push(`/applications/${saveSuccess.applicationId}`)
+            }
             className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
           >
             Open Application
@@ -329,7 +417,7 @@ export default function ExtractClient() {
         className="space-y-4 rounded-xl border border-slate-200 bg-white p-6"
       >
         <h2 className="text-base font-semibold text-slate-900">
-          1. Provide Placement Email
+          1. Provide Placement Email / Notice
         </h2>
 
         {extractError && (
@@ -344,20 +432,26 @@ export default function ExtractClient() {
             htmlFor="emailText"
             className="mb-1 block text-sm font-medium text-slate-700"
           >
-            Paste Email Text <span className="text-xs font-normal text-slate-400">(optional if uploading file)</span>
+            Paste Email / JD Text{" "}
+            <span className="text-xs font-normal text-slate-400">
+              (optional if uploading file)
+            </span>
           </label>
           <textarea
             id="emailText"
             rows={5}
             value={emailText}
             onChange={(e) => setEmailText(e.target.value)}
-            placeholder="Paste the placement email content here..."
+            placeholder="Paste the placement email or drive notice here..."
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">
+          <label
+            htmlFor="extractFile"
+            className="mb-1 block text-sm font-medium text-slate-700"
+          >
             Temporary Screenshot or PDF{" "}
             <span className="text-xs font-normal text-slate-400">
               (PNG, JPG, WebP, PDF · max 10 MB · discarded after extraction)
@@ -367,8 +461,10 @@ export default function ExtractClient() {
             <input
               ref={fileInputRef}
               type="file"
+              name="file"
               accept="image/png,image/jpeg,image/webp,application/pdf"
               onChange={handleFileChange}
+              aria-label="Upload temporary email screenshot or PDF"
               className="hidden"
               id="extractFile"
             />
@@ -413,14 +509,14 @@ export default function ExtractClient() {
 
       {/* Step 2: Editable Review Screen */}
       {review && (
-        <section className="space-y-5 rounded-xl border border-amber-200 bg-white p-6">
+        <section className="space-y-6 rounded-xl border border-amber-200 bg-white p-6">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
                 2. Review & Confirm Extracted Details
               </h2>
               <p className="mt-0.5 text-xs text-amber-700">
-                Nothing has been saved yet. Edit any field below and click Confirm & Save.
+                Nothing has been saved yet. Edit any field or round below and click Confirm & Save.
                 {modelUsed ? ` (Extracted via ${modelUsed})` : ""}
               </p>
             </div>
@@ -450,165 +546,253 @@ export default function ExtractClient() {
             </div>
           )}
 
-          {/* Editable Extracted Fields */}
-          <div className="grid gap-4 sm:grid-cols-2">
+          {/* Application Details */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900">
+              Application Details
+            </h3>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600">
+                  Company Name
+                </label>
+                <input
+                  type="text"
+                  value={review.companyName}
+                  onChange={updateField("companyName")}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600">
+                  Job Role
+                </label>
+                <input
+                  type="text"
+                  value={review.jobRole}
+                  onChange={updateField("jobRole")}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600">
+                  Package / CTC
+                </label>
+                <input
+                  type="text"
+                  value={review.package}
+                  onChange={updateField("package")}
+                  placeholder="e.g. 5.00 LPA* (incl. ₹80k joining bonus)"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600">
+                  Application Status (optional)
+                </label>
+                <select
+                  value={review.applicationStatus}
+                  onChange={updateField("applicationStatus")}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                >
+                  <option value="">Keep default / unchanged</option>
+                  {APPLICATION_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600">
-                Company Name
+                Job Description / Overview
               </label>
-              <input
-                type="text"
-                value={review.companyName}
-                onChange={updateReview("companyName")}
+              <textarea
+                rows={2}
+                value={review.jobDescription}
+                onChange={updateField("jobDescription")}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600">
-                Job Role
+                Additional Info (eligibility, bonus, warnings)
               </label>
-              <input
-                type="text"
-                value={review.jobRole}
-                onChange={updateReview("jobRole")}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Round Name
-              </label>
-              <input
-                type="text"
-                value={review.roundName}
-                onChange={updateReview("roundName")}
-                placeholder="e.g. Technical Interview"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Mode
-              </label>
-              <select
-                value={review.mode}
-                onChange={updateReview("mode")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-              >
-                {ROUND_MODES.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Round Date
-              </label>
-              <input
-                type="date"
-                value={review.roundDate}
-                onChange={updateReview("roundDate")}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Round Time
-              </label>
-              <input
-                type="time"
-                value={review.roundTime}
-                onChange={updateReview("roundTime")}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Round Progress Status
-              </label>
-              <select
-                value={review.roundStatus}
-                onChange={updateReview("roundStatus")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-              >
-                <option value="">Keep default / unchanged</option>
-                {ROUND_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Round Result
-              </label>
-              <select
-                value={review.roundResult}
-                onChange={updateReview("roundResult")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-              >
-                <option value="">Keep default / unchanged</option>
-                {ROUND_RESULTS.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Application Status (optional)
-              </label>
-              <select
-                value={review.applicationStatus}
-                onChange={updateReview("applicationStatus")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-              >
-                <option value="">Keep default / unchanged</option>
-                {APPLICATION_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Meeting Link / Location
-              </label>
-              <input
-                type="text"
-                value={review.meetingLink}
-                onChange={updateReview("meetingLink")}
+              <textarea
+                rows={2}
+                value={review.additionalInfo}
+                onChange={updateField("additionalInfo")}
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
               />
             </div>
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">
-              Instructions / Notes
-            </label>
-            <textarea
-              rows={3}
-              value={review.instructions}
-              onChange={updateReview("instructions")}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
-            />
+          {/* Extracted Hiring Rounds */}
+          <div className="space-y-3 border-t border-slate-100 pt-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Extracted Hiring Rounds ({review.rounds.length})
+              </h3>
+              <button
+                type="button"
+                onClick={addEmptyRound}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Round</span>
+              </button>
+            </div>
+
+            {review.rounds.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
+                No specific rounds extracted. Click &ldquo;Add Round&rdquo; if you want to add one manually.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {review.rounds.map((r, index) => (
+                  <div
+                    key={r._key}
+                    className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-600">
+                        Round {index + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeRound(r._key)}
+                        aria-label={`Remove round ${index + 1}`}
+                        className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          Round Name
+                        </label>
+                        <input
+                          type="text"
+                          value={r.name}
+                          onChange={updateRound(r._key, "name")}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          Mode
+                        </label>
+                        <select
+                          value={r.mode}
+                          onChange={updateRound(r._key, "mode")}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                        >
+                          {ROUND_MODES.map((m) => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          Date
+                        </label>
+                        <input
+                          type="date"
+                          value={r.roundDate}
+                          onChange={updateRound(r._key, "roundDate")}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          Time
+                        </label>
+                        <input
+                          type="time"
+                          value={r.roundTime}
+                          onChange={updateRound(r._key, "roundTime")}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          Progress Status
+                        </label>
+                        <select
+                          value={r.status}
+                          onChange={updateRound(r._key, "status")}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                        >
+                          {ROUND_STATUSES.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          Result
+                        </label>
+                        <select
+                          value={r.result}
+                          onChange={updateRound(r._key, "result")}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                        >
+                          {ROUND_RESULTS.map((resOpt) => (
+                            <option key={resOpt} value={resOpt}>
+                              {resOpt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          Meeting Link / Location
+                        </label>
+                        <input
+                          type="text"
+                          value={r.meetingLink}
+                          onChange={updateRound(r._key, "meetingLink")}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                          Instructions / Notes
+                        </label>
+                        <input
+                          type="text"
+                          value={r.instructions}
+                          onChange={updateRound(r._key, "instructions")}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Save Destination */}
@@ -622,21 +806,21 @@ export default function ExtractClient() {
                 <input
                   type="radio"
                   name="targetMode"
-                  value="existing"
-                  checked={targetMode === "existing"}
-                  onChange={() => setTargetMode("existing")}
-                />
-                <span>Update existing application</span>
-              </label>
-              <label className="inline-flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="targetMode"
                   value="new"
                   checked={targetMode === "new"}
                   onChange={() => setTargetMode("new")}
                 />
                 <span>Create new application</span>
+              </label>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="targetMode"
+                  value="existing"
+                  checked={targetMode === "existing"}
+                  onChange={() => setTargetMode("existing")}
+                />
+                <span>Update existing application</span>
               </label>
             </div>
 
@@ -665,12 +849,16 @@ export default function ExtractClient() {
                       onChange={(e) => setRoundAction(e.target.value)}
                       className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
                     >
-                      <option value="new_round">Add as new hiring round</option>
-                      <option value="update_round">Update existing round</option>
+                      <option value="add_all">
+                        Add all extracted rounds ({review.rounds.length})
+                      </option>
+                      <option value="update_one">
+                        Update one existing round (with Round 1)
+                      </option>
                       <option value="none">Do not modify rounds</option>
                     </select>
 
-                    {roundAction === "update_round" && (
+                    {roundAction === "update_one" && (
                       <select
                         value={selectedRoundId}
                         onChange={(e) => setSelectedRoundId(e.target.value)}
@@ -687,19 +875,30 @@ export default function ExtractClient() {
                   </div>
                 )}
 
-                {review.applicationStatus && (
-                  <label className="inline-flex items-center gap-2 text-xs text-slate-700">
+                <div className="flex flex-wrap gap-4 text-xs text-slate-700">
+                  <label className="inline-flex items-center gap-2">
                     <input
                       type="checkbox"
-                      checked={updateAppStatus}
-                      onChange={(e) => setUpdateAppStatus(e.target.checked)}
+                      checked={updateAppDetails}
+                      onChange={(e) => setUpdateAppDetails(e.target.checked)}
                     />
-                    <span>
-                      Also update application status to{" "}
-                      <strong>{review.applicationStatus}</strong>
-                    </span>
+                    <span>Update CTC, job description & additional info</span>
                   </label>
-                )}
+
+                  {review.applicationStatus && (
+                    <label className="inline-flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={updateAppStatus}
+                        onChange={(e) => setUpdateAppStatus(e.target.checked)}
+                      />
+                      <span>
+                        Update status to{" "}
+                        <strong>{review.applicationStatus}</strong>
+                      </span>
+                    </label>
+                  )}
+                </div>
               </div>
             )}
           </div>

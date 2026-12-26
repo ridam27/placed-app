@@ -171,6 +171,8 @@ export default function ApplicationsClient() {
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
+              id="appsSearch"
+              name="search"
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -180,10 +182,12 @@ export default function ApplicationsClient() {
           </div>
 
           <select
+            id="appsSort"
+            name="sort"
             value={sortKey}
             onChange={(e) => setSortKey(e.target.value)}
             aria-label="Sort applications"
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900 sm:w-auto"
           >
             <option value="updated_desc">Recently Updated</option>
             <option value="applied_desc">Newest Applied</option>
@@ -192,10 +196,12 @@ export default function ApplicationsClient() {
           </select>
 
           <select
+            id="appsArchived"
+            name="archived"
             value={archivedView}
             onChange={(e) => setArchivedView(e.target.value)}
             aria-label="Filter archived applications"
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900 sm:w-auto"
           >
             <option value="false">Active Only</option>
             <option value="true">Archived Only</option>
@@ -205,10 +211,12 @@ export default function ApplicationsClient() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <select
+            id="appsStatus"
+            name="status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             aria-label="Filter by status"
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900 sm:w-auto"
           >
             <option value="all">All Statuses</option>
             {APPLICATION_STATUSES.map((s) => (
@@ -219,10 +227,12 @@ export default function ApplicationsClient() {
           </select>
 
           <select
+            id="appsRound"
+            name="round"
             value={roundFilter}
             onChange={(e) => setRoundFilter(e.target.value)}
             aria-label="Filter by current round"
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900 sm:w-auto"
           >
             <option value="all">All Current Rounds</option>
             <option value="none">No Rounds Yet</option>
@@ -234,10 +244,12 @@ export default function ApplicationsClient() {
           </select>
 
           <select
+            id="appsResume"
+            name="resumeId"
             value={resumeFilter}
             onChange={(e) => setResumeFilter(e.target.value)}
             aria-label="Filter by resume"
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900 sm:w-auto"
           >
             <option value="all">All Resumes</option>
             <option value="none">No Resume Selected</option>
@@ -249,8 +261,13 @@ export default function ApplicationsClient() {
             ))}
           </select>
 
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+          <label
+            htmlFor="appsUpcoming"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+          >
             <input
+              id="appsUpcoming"
+              name="upcoming"
               type="checkbox"
               checked={upcomingOnly}
               onChange={(e) => setUpcomingOnly(e.target.checked)}
@@ -337,11 +354,11 @@ export default function ApplicationsClient() {
             return (
               <article
                 key={app._id}
-                className={`flex flex-col justify-between rounded-xl border bg-white p-5 transition-colors ${
+                className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border bg-white p-5 transition-colors ${
                   isArchived ? "border-slate-200 bg-slate-50/60" : "border-slate-200 hover:border-slate-300"
                 }`}
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <Link
@@ -354,7 +371,7 @@ export default function ApplicationsClient() {
                         {app.jobRole}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                       {isArchived && (
                         <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
                           Archived
