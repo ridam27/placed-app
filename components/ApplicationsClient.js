@@ -13,14 +13,35 @@ import {
   ExternalLink,
   Briefcase,
   CalendarClock,
+  LayoutGrid,
+  Table2,
   X,
   AlertCircle,
+  FileText,
 } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
 import ApplicationFormModal from "@/components/ApplicationFormModal";
 import ConfirmModal from "@/components/ConfirmModal";
 import RoundTimeline from "@/components/RoundTimeline";
-import { APPLICATION_STATUSES, formatDate } from "@/lib/constants";
+import {
+  APPLICATION_STATUSES,
+  formatDate,
+  getCompanyAvatarStyle,
+  getCompanyMonogram,
+  getRoundVisualState,
+} from "@/lib/constants";
+
+function getProgressStats(rounds = []) {
+  if (!rounds.length) return { done: 0, total: 0, pct: 0 };
+  const done = rounds.filter(
+    (r) => getRoundVisualState(r) === "completed"
+  ).length;
+  return {
+    done,
+    total: rounds.length,
+    pct: Math.round((done / rounds.length) * 100),
+  };
+}
 
 export default function ApplicationsClient() {
   const router = useRouter();
@@ -30,6 +51,8 @@ export default function ApplicationsClient() {
   const [availableRounds, setAvailableRounds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [viewMode, setViewMode] = useState("cards");
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [resumeFilter, setResumeFilter] = useState(
@@ -39,6 +62,12 @@ export default function ApplicationsClient() {
   const [upcomingOnly, setUpcomingOnly] = useState(false);
   const [sortKey, setSortKey] = useState("updated_desc");
   const [archivedView, setArchivedView] = useState("false");
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingApp, setEditingApp] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [actionBusyId, setActionBusyId] = useState(null);
 
   useEffect(() => {
     fetch("/api/resumes?archived=all", { cache: "no-store" })
@@ -50,12 +79,6 @@ export default function ApplicationsClient() {
       })
       .catch(() => {});
   }, []);
-
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingApp, setEditingApp] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const [deleting, setDeleting] = useState(false);
-  const [actionBusyId, setActionBusyId] = useState(null);
 
   const loadApplications = useCallback(async () => {
     setLoading(true);
@@ -89,7 +112,15 @@ export default function ApplicationsClient() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, resumeFilter, roundFilter, upcomingOnly, sortKey, archivedView]);
+  }, [
+    search,
+    statusFilter,
+    resumeFilter,
+    roundFilter,
+    upcomingOnly,
+    sortKey,
+    archivedView,
+  ]);
 
   useEffect(() => {
     const timer = setTimeout(loadApplications, 200);
@@ -141,35 +172,95 @@ export default function ApplicationsClient() {
     }
   };
 
+  const hasFilters = Boolean(
+    search ||
+      statusFilter !== "all" ||
+      resumeFilter !== "all" ||
+      roundFilter !== "all" ||
+      upcomingOnly ||
+      archivedView !== "false" ||
+      sortKey !== "updated_desc"
+  );
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+    setResumeFilter("all");
+    setRoundFilter("all");
+    setUpcomingOnly(false);
+    setArchivedView("false");
+    setSortKey("updated_desc");
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Header */}
+      <header className="animate-rise flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <p className="font-mono-num text-[11px] font-medium uppercase tracking-[0.14em] text-[#8a8377]">
+            Pipeline
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-[#141210]">
             Applications
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Track, edit, archive, and manage your campus placement applications.
+          <p className="mt-1 text-sm text-[#5c574f]">
+            Track, filter, archive, and inspect every company in your drive list.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setEditingApp(null);
-            setFormOpen(true);
-          }}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add Application</span>
-        </button>
-      </div>
 
-      {/* Filters */}
-      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Card / Table Switcher */}
+          <div className="inline-flex items-center rounded-xl border border-[#e4e0d8] bg-white p-1 shadow-2xs">
+            <button
+              type="button"
+              onClick={() => setViewMode("cards")}
+              aria-label="Cards view"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                viewMode === "cards"
+                  ? "bg-[#141210] text-[#faf8f4]"
+                  : "text-[#5c574f] hover:text-[#141210]"
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              <span>Cards</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              aria-label="Table view"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                viewMode === "table"
+                  ? "bg-[#141210] text-[#faf8f4]"
+                  : "text-[#5c574f] hover:text-[#141210]"
+              }`}
+            >
+              <Table2 className="h-3.5 w-3.5" />
+              <span>Table</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEditingApp(null);
+              setFormOpen(true);
+            }}
+            className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Application</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Filter Bar */}
+      <section
+        style={{ animationDelay: "60ms" }}
+        className="card-surface animate-rise space-y-3 p-4"
+      >
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8a8377]" />
             <input
               id="appsSearch"
               name="search"
@@ -177,7 +268,7 @@ export default function ApplicationsClient() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by company or job role..."
-              className="w-full rounded-lg border border-slate-200 py-2 pr-3 pl-9 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+              className="field-input w-full rounded-xl py-2 pr-3 pl-9 text-sm"
             />
           </div>
 
@@ -187,7 +278,7 @@ export default function ApplicationsClient() {
             value={sortKey}
             onChange={(e) => setSortKey(e.target.value)}
             aria-label="Sort applications"
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900 sm:w-auto"
+            className="field-input w-full rounded-xl px-3 py-2 text-sm sm:w-auto"
           >
             <option value="updated_desc">Recently Updated</option>
             <option value="applied_desc">Newest Applied</option>
@@ -201,7 +292,7 @@ export default function ApplicationsClient() {
             value={archivedView}
             onChange={(e) => setArchivedView(e.target.value)}
             aria-label="Filter archived applications"
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900 sm:w-auto"
+            className="field-input w-full rounded-xl px-3 py-2 text-sm sm:w-auto"
           >
             <option value="false">Active Only</option>
             <option value="true">Archived Only</option>
@@ -216,7 +307,7 @@ export default function ApplicationsClient() {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             aria-label="Filter by status"
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900 sm:w-auto"
+            className="field-input w-full rounded-xl px-3 py-1.5 text-sm sm:w-auto"
           >
             <option value="all">All Statuses</option>
             {APPLICATION_STATUSES.map((s) => (
@@ -232,7 +323,7 @@ export default function ApplicationsClient() {
             value={roundFilter}
             onChange={(e) => setRoundFilter(e.target.value)}
             aria-label="Filter by current round"
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900 sm:w-auto"
+            className="field-input w-full rounded-xl px-3 py-1.5 text-sm sm:w-auto"
           >
             <option value="all">All Current Rounds</option>
             <option value="none">No Rounds Yet</option>
@@ -249,7 +340,7 @@ export default function ApplicationsClient() {
             value={resumeFilter}
             onChange={(e) => setResumeFilter(e.target.value)}
             aria-label="Filter by resume"
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900 sm:w-auto"
+            className="field-input w-full rounded-xl px-3 py-1.5 text-sm sm:w-auto"
           >
             <option value="all">All Resumes</option>
             <option value="none">No Resume Selected</option>
@@ -263,7 +354,11 @@ export default function ApplicationsClient() {
 
           <label
             htmlFor="appsUpcoming"
-            className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-sm transition-colors ${
+              upcomingOnly
+                ? "border-amber-300 bg-amber-50 text-amber-900"
+                : "border-[#e4e0d8] bg-white text-[#5c574f] hover:bg-[#faf8f4] hover:text-[#141210]"
+            }`}
           >
             <input
               id="appsUpcoming"
@@ -271,109 +366,264 @@ export default function ApplicationsClient() {
               type="checkbox"
               checked={upcomingOnly}
               onChange={(e) => setUpcomingOnly(e.target.checked)}
-              className="rounded border-slate-300"
+              className="rounded border-stone-300 accent-amber-600"
             />
             <CalendarClock className="h-3.5 w-3.5 text-amber-600" />
             <span>Upcoming events</span>
           </label>
 
-          {(search ||
-            statusFilter !== "all" ||
-            resumeFilter !== "all" ||
-            roundFilter !== "all" ||
-            upcomingOnly ||
-            archivedView !== "false" ||
-            sortKey !== "updated_desc") && (
+          {hasFilters && (
             <button
               type="button"
-              onClick={() => {
-                setSearch("");
-                setStatusFilter("all");
-                setResumeFilter("all");
-                setRoundFilter("all");
-                setUpcomingOnly(false);
-                setArchivedView("false");
-                setSortKey("updated_desc");
-              }}
-              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              onClick={clearFilters}
+              className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#5c574f] transition-colors hover:bg-[#f2efe8] hover:text-[#141210]"
             >
               <X className="h-3.5 w-3.5" />
               <span>Clear filters</span>
             </button>
           )}
         </div>
-      </div>
+      </section>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* List */}
+      {/* Results */}
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Loading applications...
+        <div className="grid gap-4 md:grid-cols-2">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="card-surface h-52 animate-pulse bg-white/80"
+            />
+          ))}
         </div>
       ) : applications.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+        <div className="card-surface border-dashed border-[#d4cec2] p-12 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#e4e0d8] bg-[#faf8f4] text-[#8a8377]">
             <Briefcase className="h-5 w-5" />
           </div>
-          <h2 className="mt-3 text-sm font-semibold text-slate-900">
-            {search || statusFilter !== "all" || resumeFilter !== "all" || roundFilter !== "all" || upcomingOnly || archivedView === "true"
-              ? "No matching applications"
-              : "No applications yet"}
+          <h2 className="mt-4 font-display text-base font-semibold text-[#141210]">
+            {hasFilters ? "No matching applications" : "No applications yet"}
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {search || statusFilter !== "all" || resumeFilter !== "all" || roundFilter !== "all" || upcomingOnly || archivedView === "true"
-              ? "Try adjusting your search or filter settings."
-              : "Add your first campus placement application to start tracking."}
+          <p className="mt-1 text-sm text-[#5c574f]">
+            {hasFilters
+              ? "Try adjusting your search or clearing active filters."
+              : "Add your first campus placement application to begin tracking."}
           </p>
-          {!search && statusFilter === "all" && resumeFilter === "all" && roundFilter === "all" && !upcomingOnly && archivedView === "false" && (
+          {!hasFilters && (
             <button
               type="button"
               onClick={() => {
                 setEditingApp(null);
                 setFormOpen(true);
               }}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+              className="btn-primary mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium"
             >
               <Plus className="h-4 w-4" />
               <span>Add Application</span>
             </button>
           )}
         </div>
+      ) : viewMode === "table" ? (
+        /* Editorial Table View */
+        <div className="card-surface animate-rise overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[780px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#ece8df] bg-[#faf8f4] text-[11px] font-medium uppercase tracking-[0.08em] text-[#8a8377]">
+                  <th className="px-5 py-3.5">Company & Role</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5">Hiring Progress</th>
+                  <th className="px-4 py-3.5">Package</th>
+                  <th className="px-4 py-3.5">Resume</th>
+                  <th className="px-4 py-3.5">Applied</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#f0ece3]">
+                {applications.map((app) => {
+                  const isArchived = Boolean(app.archivedAt);
+                  const busy = actionBusyId === app._id;
+                  const stats = getProgressStats(app.rounds || []);
+
+                  return (
+                    <tr
+                      key={app._id}
+                      className={`group transition-colors hover:bg-[#faf8f4] ${
+                        isArchived ? "bg-[#faf8f4]/70 opacity-80" : "bg-white"
+                      }`}
+                    >
+                      <td className="px-5 py-3.5">
+                        <Link
+                          href={`/applications/${app._id}`}
+                          className="flex items-center gap-3"
+                        >
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border font-display text-xs font-semibold ${getCompanyAvatarStyle(
+                              app.companyName
+                            )}`}
+                          >
+                            {getCompanyMonogram(app.companyName)}
+                          </span>
+                          <div className="min-w-0 max-w-[210px]">
+                            <div className="truncate font-semibold text-[#141210] group-hover:underline">
+                              {app.companyName}
+                            </div>
+                            <div className="truncate text-xs text-[#5c574f]">
+                              {app.jobRole}
+                            </div>
+                          </div>
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge status={app.status} />
+                          {isArchived && (
+                            <span className="rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] font-medium text-stone-600">
+                              Archived
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        {stats.total > 0 ? (
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2">
+                              <RoundTimeline
+                                rounds={app.rounds || []}
+                                compact
+                                onSelectRound={() =>
+                                  router.push(`/applications/${app._id}`)
+                                }
+                              />
+                              <span className="font-mono-num text-[11px] font-medium text-[#5c574f]">
+                                {stats.done}/{stats.total}
+                              </span>
+                            </div>
+                            {app.currentRound && (
+                              <div className="max-w-[180px] truncate text-[11px] text-[#8a8377]">
+                                {app.currentRound.name}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-[#8a8377]">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="block max-w-[150px] truncate font-mono-num text-xs text-[#2a2622]">
+                          {app.package || "—"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span className="block max-w-[130px] truncate text-xs text-[#5c574f]">
+                          {app.resume?.name || "—"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 font-mono-num text-xs text-[#5c574f] whitespace-nowrap">
+                        {formatDate(app.applicationDate)}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingApp(app);
+                              setFormOpen(true);
+                            }}
+                            title="Edit application"
+                            aria-label={`Edit ${app.companyName}`}
+                            className="rounded-lg p-1.5 text-[#5c574f] transition-colors hover:bg-[#efeae0] hover:text-[#141210]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleToggleArchive(app)}
+                            title={
+                              isArchived
+                                ? "Restore application"
+                                : "Archive application"
+                            }
+                            aria-label={
+                              isArchived
+                                ? `Restore ${app.companyName}`
+                                : `Archive ${app.companyName}`
+                            }
+                            className="rounded-lg p-1.5 text-[#5c574f] transition-colors hover:bg-[#efeae0] hover:text-[#141210] disabled:opacity-50"
+                          >
+                            {isArchived ? (
+                              <ArchiveRestore className="h-3.5 w-3.5" />
+                            ) : (
+                              <Archive className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(app)}
+                            title="Delete application"
+                            aria-label={`Delete ${app.companyName}`}
+                            className="rounded-lg p-1.5 text-[#5c574f] transition-colors hover:bg-rose-50 hover:text-rose-700"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
       ) : (
+        /* Elevated Card Grid View */
         <div className="grid gap-4 md:grid-cols-2">
-          {applications.map((app) => {
+          {applications.map((app, idx) => {
             const isArchived = Boolean(app.archivedAt);
             const busy = actionBusyId === app._id;
+            const stats = getProgressStats(app.rounds || []);
 
             return (
               <article
                 key={app._id}
-                className={`flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border bg-white p-5 transition-colors ${
-                  isArchived ? "border-slate-200 bg-slate-50/60" : "border-slate-200 hover:border-slate-300"
+                style={{ animationDelay: `${Math.min(idx, 6) * 40}ms` }}
+                className={`card-surface card-interactive animate-rise flex min-w-0 flex-col justify-between overflow-hidden p-5 ${
+                  isArchived ? "bg-[#faf8f4]/80" : "bg-white"
                 }`}
               >
                 <div className="min-w-0">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <Link
-                        href={`/applications/${app._id}`}
-                        className="block truncate text-base font-semibold text-slate-900 hover:underline"
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border font-display text-sm font-semibold ${getCompanyAvatarStyle(
+                          app.companyName
+                        )}`}
                       >
-                        {app.companyName}
-                      </Link>
-                      <p className="mt-0.5 truncate text-sm text-slate-600">
-                        {app.jobRole}
-                      </p>
+                        {getCompanyMonogram(app.companyName)}
+                      </span>
+                      <div className="min-w-0">
+                        <Link
+                          href={`/applications/${app._id}`}
+                          className="block truncate font-display text-[17px] font-semibold tracking-tight text-[#141210] hover:underline"
+                        >
+                          {app.companyName}
+                        </Link>
+                        <p className="mt-0.5 truncate text-xs text-[#5c574f]">
+                          {app.jobRole}
+                        </p>
+                      </div>
                     </div>
+
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                       {isArchived && (
-                        <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                        <span className="rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] font-medium text-stone-600">
                           Archived
                         </span>
                       )}
@@ -381,48 +631,64 @@ export default function ApplicationsClient() {
                     </div>
                   </div>
 
-                  <dl className="mt-4 grid grid-cols-2 gap-3 text-xs text-slate-500">
-                    <div>
-                      <dt className="font-medium text-slate-400">Applied</dt>
-                      <dd className="mt-0.5 text-slate-700">
+                  {/* Metadata Tiles */}
+                  <dl className="mt-4 grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl border border-[#f0ece3] bg-[#faf8f4] px-3 py-2">
+                      <dt className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#8a8377]">
+                        Applied
+                      </dt>
+                      <dd className="mt-0.5 font-mono-num text-xs font-medium text-[#141210]">
                         {formatDate(app.applicationDate)}
                       </dd>
                     </div>
-                    <div>
-                      <dt className="font-medium text-slate-400">Package</dt>
-                      <dd className="mt-0.5 truncate text-slate-700">
+                    <div className="rounded-xl border border-[#f0ece3] bg-[#faf8f4] px-3 py-2">
+                      <dt className="text-[10px] font-medium uppercase tracking-[0.08em] text-[#8a8377]">
+                        Package
+                      </dt>
+                      <dd className="mt-0.5 truncate font-mono-num text-xs font-medium text-[#141210]">
                         {app.package || "—"}
                       </dd>
                     </div>
                   </dl>
 
                   {app.resume?.name && (
-                    <div className="mt-2.5 text-xs text-slate-500">
-                      <span className="font-medium text-slate-400">Resume: </span>
-                      <span className="text-slate-700">
+                    <div className="mt-3 flex items-center gap-1.5 text-xs text-[#5c574f]">
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-[#8a8377]" />
+                      <span className="truncate">
                         {app.resume.name}
                         {app.resume.archivedAt ? " (Archived)" : ""}
                       </span>
                     </div>
                   )}
 
-                  <div className="mt-3 pt-2 border-t border-slate-100">
-                    <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <span className="font-medium text-slate-400">
-                        Rounds ({app.rounds?.length || 0})
-                        {app.currentRound ? (
-                          <span className="ml-1.5 text-slate-600">
-                            · Current: {app.currentRound.name}
+                  {/* Connected Round Progress */}
+                  <div className="mt-4 border-t border-[#f0ece3] pt-3.5">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="font-medium text-[#5c574f]">
+                        Rounds
+                        {stats.total > 0 && (
+                          <span className="ml-1.5 font-mono-num text-[#8a8377]">
+                            ({stats.done}/{stats.total} cleared)
                           </span>
-                        ) : null}
+                        )}
                       </span>
                       {app.hasUpcomingEvent && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 border border-amber-200">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800">
                           <CalendarClock className="h-3 w-3" />
                           Upcoming
                         </span>
                       )}
                     </div>
+
+                    {stats.total > 0 && (
+                      <div className="mb-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#efeae0]">
+                        <div
+                          className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                          style={{ width: `${stats.pct}%` }}
+                        />
+                      </div>
+                    )}
+
                     <RoundTimeline
                       rounds={app.rounds || []}
                       compact
@@ -431,20 +697,21 @@ export default function ApplicationsClient() {
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                {/* Card Footer Actions */}
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#f0ece3] pt-3">
                   <div className="flex items-center gap-3">
                     <Link
                       href={`/applications/${app._id}`}
-                      className="text-sm font-medium text-slate-900 hover:underline"
+                      className="text-xs font-semibold text-[#141210] hover:underline"
                     >
-                      View details
+                      View details →
                     </Link>
                     {app.jobLink && (
                       <a
                         href={app.jobLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#8a8377] transition-colors hover:text-[#141210]"
                       >
                         <span>Job link</span>
                         <ExternalLink className="h-3 w-3" />
@@ -461,26 +728,30 @@ export default function ApplicationsClient() {
                       }}
                       title="Edit application"
                       aria-label={`Edit ${app.companyName}`}
-                      className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      className="rounded-lg p-1.5 text-[#5c574f] transition-colors hover:bg-[#f2efe8] hover:text-[#141210]"
                     >
-                      <Pencil className="h-4 w-4" />
+                      <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => handleToggleArchive(app)}
-                      title={isArchived ? "Restore application" : "Archive application"}
+                      title={
+                        isArchived
+                          ? "Restore application"
+                          : "Archive application"
+                      }
                       aria-label={
                         isArchived
                           ? `Restore ${app.companyName}`
                           : `Archive ${app.companyName}`
                       }
-                      className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+                      className="rounded-lg p-1.5 text-[#5c574f] transition-colors hover:bg-[#f2efe8] hover:text-[#141210] disabled:opacity-50"
                     >
                       {isArchived ? (
-                        <ArchiveRestore className="h-4 w-4" />
+                        <ArchiveRestore className="h-3.5 w-3.5" />
                       ) : (
-                        <Archive className="h-4 w-4" />
+                        <Archive className="h-3.5 w-3.5" />
                       )}
                     </button>
                     <button
@@ -488,9 +759,9 @@ export default function ApplicationsClient() {
                       onClick={() => setDeleteTarget(app)}
                       title="Delete application"
                       aria-label={`Delete ${app.companyName}`}
-                      className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-lg p-1.5 text-[#5c574f] transition-colors hover:bg-rose-50 hover:text-rose-700"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>

@@ -11,6 +11,7 @@ import {
   Trash2,
   AlertCircle,
   X,
+  ArrowUpRight,
 } from "lucide-react";
 import ConfirmModal from "@/components/ConfirmModal";
 import { formatDate } from "@/lib/constants";
@@ -69,15 +70,18 @@ function ResumeFormModal({ open, initialData, onClose, onSaved }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141210]/45 p-4 backdrop-blur-[3px]">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="resume-form-title"
-        className="w-full max-w-md rounded-xl border border-slate-200 bg-white shadow-lg"
+        className="animate-modal w-full max-w-md rounded-2xl border border-[#e4e0d8] bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 id="resume-form-title" className="text-base font-semibold text-slate-900">
+        <div className="flex items-center justify-between border-b border-[#ece8df] px-6 py-4">
+          <h2
+            id="resume-form-title"
+            className="font-display text-lg font-semibold tracking-tight text-[#141210]"
+          >
             {isEditing ? "Edit Resume Name" : "Add Resume Name"}
           </h2>
           <button
@@ -85,22 +89,25 @@ function ResumeFormModal({ open, initialData, onClose, onSaved }) {
             onClick={onClose}
             disabled={submitting}
             aria-label="Close modal"
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1.5 text-[#8a8377] transition-colors hover:bg-[#f2efe8] hover:text-[#141210]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 px-5 py-4">
+        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-5">
           {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">
               {error}
             </div>
           )}
 
           <div>
-            <label htmlFor="resumeName" className="mb-1 block text-sm font-medium text-slate-700">
-              Resume Name <span className="text-rose-500">*</span>
+            <label
+              htmlFor="resumeName"
+              className="mb-1.5 block text-xs font-medium text-[#443f38]"
+            >
+              Resume Name <span className="text-rose-600">*</span>
             </label>
             <input
               id="resumeName"
@@ -109,16 +116,17 @@ function ResumeFormModal({ open, initialData, onClose, onSaved }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Resume V1 — General"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+              className="field-input w-full rounded-xl px-3 py-2 text-sm"
             />
           </div>
 
           <div>
             <label
               htmlFor="resumeDescription"
-              className="mb-1 block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-xs font-medium text-[#443f38]"
             >
-              Description <span className="text-xs font-normal text-slate-400">(optional)</span>
+              Description{" "}
+              <span className="font-normal text-[#8a8377]">(optional)</span>
             </label>
             <textarea
               id="resumeDescription"
@@ -126,29 +134,33 @@ function ResumeFormModal({ open, initialData, onClose, onSaved }) {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Focused on AI/ML projects and Python"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+              className="field-input w-full rounded-xl px-3 py-2 text-sm"
             />
           </div>
 
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-[#8a8377]">
             Labels only — no PDF or resume file is uploaded or stored.
           </p>
 
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-[#ece8df] pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              className="btn-secondary rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-60"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+              className="btn-primary rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-60"
             >
-              {submitting ? "Saving..." : isEditing ? "Save Changes" : "Add Resume Name"}
+              {submitting
+                ? "Saving..."
+                : isEditing
+                  ? "Save Changes"
+                  : "Add Resume Name"}
             </button>
           </div>
         </form>
@@ -255,13 +267,16 @@ export default function ResumesClient() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <header className="animate-rise flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <p className="font-mono-num text-[11px] font-medium uppercase tracking-[0.14em] text-[#8a8377]">
+            Versions · Labels Only
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-[#141210]">
             Resume Library
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Track resume version labels only — no resume files are uploaded or stored.
+          <p className="mt-1 text-sm text-[#5c574f]">
+            Organize resume version names used across applications — no files stored.
           </p>
         </div>
 
@@ -271,15 +286,18 @@ export default function ResumesClient() {
             setEditingResume(null);
             setFormOpen(true);
           }}
-          className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium"
         >
           <Plus className="h-4 w-4" />
           <span>Add Resume Name</span>
         </button>
-      </div>
+      </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
-        <span className="text-xs text-slate-500">
+      <div
+        style={{ animationDelay: "60ms" }}
+        className="card-surface animate-rise flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+      >
+        <span className="text-xs text-[#5c574f]">
           Referenced resumes cannot be deleted — archive them to preserve application links.
         </span>
         <select
@@ -288,7 +306,7 @@ export default function ResumesClient() {
           value={archivedView}
           onChange={(e) => setArchivedView(e.target.value)}
           aria-label="Filter archived resumes"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900"
+          className="field-input rounded-xl px-3 py-1.5 text-sm"
         >
           <option value="false">Active Only</option>
           <option value="true">Archived Only</option>
@@ -297,28 +315,35 @@ export default function ResumesClient() {
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          Loading resume names...
+        <div className="grid gap-4 sm:grid-cols-2">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="card-surface h-32 animate-pulse bg-white/80"
+            />
+          ))}
         </div>
       ) : resumes.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+        <div className="card-surface border-dashed border-[#d4cec2] p-12 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#e4e0d8] bg-[#faf8f4] text-[#8a8377]">
             <FileText className="h-5 w-5" />
           </div>
-          <h2 className="mt-3 text-sm font-semibold text-slate-900">
-            {archivedView === "true" ? "No archived resume names" : "No resume names yet"}
+          <h2 className="mt-4 font-display text-base font-semibold text-[#141210]">
+            {archivedView === "true"
+              ? "No archived resume names"
+              : "No resume names yet"}
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-[#5c574f]">
             {archivedView === "true"
               ? "Archived resume labels will appear here."
-              : "Add labels like \"Resume V1 — General\" or \"Resume V2 — AI/ML\" to link with applications."}
+              : 'Add labels like "Resume V1 — General" or "Resume V2 — AI/ML" to link with applications.'}
           </p>
           {archivedView === "false" && (
             <button
@@ -327,7 +352,7 @@ export default function ResumesClient() {
                 setEditingResume(null);
                 setFormOpen(true);
               }}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+              className="btn-primary mt-5 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium"
             >
               <Plus className="h-4 w-4" />
               <span>Add Resume Name</span>
@@ -336,49 +361,65 @@ export default function ResumesClient() {
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {resumes.map((resume) => {
+          {resumes.map((resume, idx) => {
             const isArchived = Boolean(resume.archivedAt);
             const busy = busyId === resume._id;
 
             return (
               <article
                 key={resume._id}
-                className={`flex flex-col justify-between rounded-xl border p-5 ${
-                  isArchived
-                    ? "border-slate-200 bg-slate-50/70"
-                    : "border-slate-200 bg-white"
+                style={{ animationDelay: `${Math.min(idx, 6) * 40}ms` }}
+                className={`card-surface card-interactive animate-rise flex flex-col justify-between p-5 ${
+                  isArchived ? "bg-[#faf8f4]/80" : "bg-white"
                 }`}
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="min-w-0 break-words text-base font-semibold text-slate-900">
-                      {resume.name}
-                    </h2>
-                    {isArchived && (
-                      <span className="shrink-0 rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                        Archived
-                      </span>
+                <div className="flex items-start gap-3.5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e4e0d8] bg-[#faf8f4] text-[#5c574f]">
+                    <FileText className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h2 className="min-w-0 break-words font-display text-base font-semibold text-[#141210]">
+                        {resume.name}
+                      </h2>
+                      {isArchived && (
+                        <span className="shrink-0 rounded-full border border-stone-300 bg-stone-100 px-2 py-0.5 text-[10px] font-medium text-stone-600">
+                          Archived
+                        </span>
+                      )}
+                    </div>
+                    {resume.description ? (
+                      <p className="mt-1 text-xs leading-relaxed text-[#5c574f]">
+                        {resume.description}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-[#8a8377]">
+                        No description
+                      </p>
                     )}
                   </div>
-                  {resume.description ? (
-                    <p className="mt-1 text-sm text-slate-600">{resume.description}</p>
-                  ) : (
-                    <p className="mt-1 text-xs text-slate-400">No description</p>
-                  )}
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                  <div className="text-xs text-slate-500">
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#f0ece3] pt-3">
+                  <div className="text-xs text-[#8a8377]">
                     {resume.usageCount > 0 ? (
                       <Link
                         href={`/applications?resumeId=${resume._id}`}
-                        className="font-medium text-slate-900 hover:underline"
+                        className="group inline-flex items-center gap-1 font-medium text-[#141210] hover:underline"
                       >
-                        Used in {resume.usageCount} application
-                        {resume.usageCount === 1 ? "" : "s"}
+                        <span>
+                          Used in{" "}
+                          <span className="font-mono-num">
+                            {resume.usageCount}
+                          </span>{" "}
+                          application{resume.usageCount === 1 ? "" : "s"}
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </Link>
                     ) : (
-                      <span>Unused · Added {formatDate(resume.createdAt)}</span>
+                      <span className="font-mono-num text-[11px]">
+                        Unused · {formatDate(resume.createdAt)}
+                      </span>
                     )}
                   </div>
 
@@ -391,9 +432,9 @@ export default function ResumesClient() {
                       }}
                       title="Edit resume name"
                       aria-label={`Edit ${resume.name}`}
-                      className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      className="rounded-lg p-1.5 text-[#5c574f] transition-colors hover:bg-[#f2efe8] hover:text-[#141210]"
                     >
-                      <Pencil className="h-4 w-4" />
+                      <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
@@ -405,12 +446,12 @@ export default function ResumesClient() {
                           ? `Restore ${resume.name}`
                           : `Archive ${resume.name}`
                       }
-                      className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+                      className="rounded-lg p-1.5 text-[#5c574f] transition-colors hover:bg-[#f2efe8] hover:text-[#141210] disabled:opacity-50"
                     >
                       {isArchived ? (
-                        <ArchiveRestore className="h-4 w-4" />
+                        <ArchiveRestore className="h-3.5 w-3.5" />
                       ) : (
-                        <Archive className="h-4 w-4" />
+                        <Archive className="h-3.5 w-3.5" />
                       )}
                     </button>
                     <button
@@ -422,13 +463,13 @@ export default function ResumesClient() {
                           : "Delete resume name"
                       }
                       aria-label={`Delete ${resume.name}`}
-                      className={`rounded-md p-1.5 ${
+                      className={`rounded-lg p-1.5 transition-colors ${
                         resume.usageCount > 0
-                          ? "text-slate-300 hover:bg-slate-100 hover:text-slate-500"
-                          : "text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                          ? "text-[#ccc5b8] hover:bg-[#f2efe8] hover:text-[#8a8377]"
+                          : "text-[#5c574f] hover:bg-rose-50 hover:text-rose-700"
                       }`}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>

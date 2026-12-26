@@ -5,7 +5,7 @@ export default function ExtractPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+        <div className="card-surface mx-auto max-w-4xl p-8 text-center text-sm text-[#8a8377]">
           Loading AI extractor...
         </div>
       }

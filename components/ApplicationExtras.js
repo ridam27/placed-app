@@ -28,7 +28,8 @@ export default function ApplicationExtras({ applicationId }) {
       ]);
       if (remRes.ok) setReminders(remData.reminders || []);
       if (logRes.ok) setLogs(logData.logs || []);
-    } catch {} finally {
+    } catch {
+    } finally {
       setLoading(false);
     }
   }, [applicationId]);
@@ -37,7 +38,8 @@ export default function ApplicationExtras({ applicationId }) {
     loadExtras();
     const onRefresh = () => loadExtras();
     window.addEventListener("placed:reminders-updated", onRefresh);
-    return () => window.removeEventListener("placed:reminders-updated", onRefresh);
+    return () =>
+      window.removeEventListener("placed:reminders-updated", onRefresh);
   }, [loadExtras]);
 
   const handleComplete = async (id) => {
@@ -57,38 +59,43 @@ export default function ApplicationExtras({ applicationId }) {
   };
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div
+      style={{ animationDelay: "140ms" }}
+      className="animate-rise grid gap-5 md:grid-cols-2"
+    >
       {/* Linked Reminders */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <Bell className="h-4 w-4 text-slate-500" />
+      <section className="card-surface p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2 border-b border-[#ece8df] pb-3.5">
+          <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#141210]">
+            <Bell className="h-4 w-4 text-amber-600" />
             <span>Reminders ({reminders.length})</span>
           </h2>
           <Link
             href="/reminders"
-            className="text-xs font-medium text-slate-600 hover:text-slate-900 hover:underline"
+            className="text-xs font-medium text-[#5c574f] transition-colors hover:text-[#141210] hover:underline"
           >
-            Manage
+            Manage →
           </Link>
         </div>
 
         {loading ? (
-          <p className="py-6 text-center text-xs text-slate-500">Loading...</p>
+          <div className="mt-3 h-20 animate-pulse rounded-xl bg-[#f5f3ee]" />
         ) : reminders.length === 0 ? (
-          <p className="py-6 text-center text-xs text-slate-500">
+          <p className="py-8 text-center text-xs text-[#8a8377]">
             No active reminders. Schedule a round date to auto-create reminders.
           </p>
         ) : (
-          <ul className="mt-3 space-y-2.5">
+          <ul className="mt-3.5 space-y-2.5">
             {reminders.map((rem) => (
               <li
                 key={rem._id}
-                className="flex items-start justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 p-3 text-xs"
+                className="flex items-start justify-between gap-3 rounded-xl border border-[#ece8df] bg-[#faf8f4] p-3 text-xs"
               >
                 <div className="min-w-0">
-                  <div className="font-medium text-slate-900">{rem.title}</div>
-                  <div className="mt-0.5 text-slate-500">
+                  <div className="font-semibold text-[#141210]">
+                    {rem.title}
+                  </div>
+                  <div className="mt-1 font-mono-num text-[11px] text-[#5c574f]">
                     Notify: {formatDateTime(rem.remindAt)}
                   </div>
                 </div>
@@ -97,7 +104,7 @@ export default function ApplicationExtras({ applicationId }) {
                   disabled={busyId === rem._id}
                   onClick={() => handleComplete(rem._id)}
                   title="Mark completed & remove"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
                 >
                   <CheckCircle2 className="h-3 w-3" />
                   <span>Done</span>
@@ -109,37 +116,37 @@ export default function ApplicationExtras({ applicationId }) {
       </section>
 
       {/* Activity History */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <History className="h-4 w-4 text-slate-500" />
+      <section className="card-surface p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2 border-b border-[#ece8df] pb-3.5">
+          <h2 className="flex items-center gap-2 font-display text-base font-semibold text-[#141210]">
+            <History className="h-4 w-4 text-[#5c574f]" />
             <span>Activity History</span>
           </h2>
           <button
             type="button"
             onClick={loadExtras}
             title="Refresh activity history"
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-[#8a8377] transition-colors hover:bg-[#f2efe8] hover:text-[#141210]"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+            />
           </button>
         </div>
 
         {loading ? (
-          <p className="py-6 text-center text-xs text-slate-500">Loading...</p>
+          <div className="mt-3 h-20 animate-pulse rounded-xl bg-[#f5f3ee]" />
         ) : logs.length === 0 ? (
-          <p className="py-6 text-center text-xs text-slate-500">
+          <p className="py-8 text-center text-xs text-[#8a8377]">
             No activity logged yet.
           </p>
         ) : (
-          <ul className="mt-3 max-h-72 space-y-3 overflow-y-auto pr-1">
+          <ul className="relative mt-4 max-h-72 space-y-3.5 overflow-y-auto pr-1 before:absolute before:top-2 before:bottom-2 before:left-[5px] before:w-[1.5px] before:bg-[#ece8df]">
             {logs.map((log) => (
-              <li
-                key={log._id}
-                className="relative border-l-2 border-slate-200 pl-3 text-xs"
-              >
-                <div className="font-medium text-slate-800">{log.details}</div>
-                <div className="mt-0.5 text-[11px] text-slate-400">
+              <li key={log._id} className="relative pl-5 text-xs">
+                <span className="absolute top-1.5 left-0.5 h-2 w-2 rounded-full bg-[#cbc4b6] ring-4 ring-white" />
+                <div className="font-medium text-[#2a2622]">{log.details}</div>
+                <div className="mt-0.5 font-mono-num text-[11px] text-[#8a8377]">
                   {formatDateTime(log.createdAt)}
                 </div>
               </li>

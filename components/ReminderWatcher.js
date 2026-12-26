@@ -23,7 +23,6 @@ export default function ReminderWatcher() {
         if (rem.status === "Pending" && !notifiedRef.current.has(rem._id)) {
           notifiedRef.current.add(rem._id);
 
-          // Browser Notification if user granted permission
           if (
             typeof window !== "undefined" &&
             "Notification" in window &&
@@ -39,7 +38,6 @@ export default function ReminderWatcher() {
             } catch {}
           }
 
-          // Mark Triggered so it won't fire duplicate browser notifications
           fetch(`/api/reminders/${rem._id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -88,18 +86,20 @@ export default function ReminderWatcher() {
   if (visible.length === 0) return null;
 
   return (
-    <div className="mb-4 space-y-2">
+    <div className="mb-5 space-y-2.5">
       {visible.slice(0, 3).map((rem) => (
         <div
           key={rem._id}
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 shadow-xs"
+          className="animate-rise flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/90 bg-amber-50/95 px-4 py-3 text-sm text-amber-950 shadow-sm"
         >
           <div className="flex min-w-0 items-start gap-2.5">
-            <Bell className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-200/70 text-amber-900">
+              <Bell className="h-3.5 w-3.5" />
+            </span>
             <div className="min-w-0">
               <div className="font-semibold">{rem.title}</div>
-              <div className="text-xs text-amber-800">
+              <div className="font-mono-num text-[11px] text-amber-800">
                 {rem.application?.companyName || "Placement"} · Event:{" "}
                 {formatDateTime(rem.eventAt)}
               </div>
@@ -110,7 +110,7 @@ export default function ReminderWatcher() {
             {rem.applicationId && (
               <Link
                 href={`/applications/${rem.applicationId}`}
-                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100"
+                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100"
               >
                 Open
               </Link>
@@ -118,7 +118,7 @@ export default function ReminderWatcher() {
             <button
               type="button"
               onClick={() => handleComplete(rem._id)}
-              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-emerald-700"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>Done & Remove</span>
@@ -127,7 +127,7 @@ export default function ReminderWatcher() {
               type="button"
               onClick={() => handleHide(rem._id)}
               aria-label="Hide alert banner"
-              className="rounded-md p-1 text-amber-700 hover:bg-amber-100"
+              className="rounded-lg p-1 text-amber-700 transition-colors hover:bg-amber-200/60"
             >
               <X className="h-3.5 w-3.5" />
             </button>

@@ -1,15 +1,213 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-instrument-sans), "Segoe UI", sans-serif;
+  --font-display: var(--font-bricolage), var(--font-instrument-sans), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --color-canvas: #f5f3ee;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #faf8f4;
+  --color-line: #e4e0d8;
+  --color-line-strong: #cbc4b6;
+  --color-ink: #141210;
+  --color-ink-muted: #5c574f;
+  --color-ink-subtle: #8a8377;
+  --color-accent: #b45309;
+  --color-accent-soft: #fef3c7;
+}
+
 :root {
-  --bg: #f8fafc;
+  color-scheme: light;
+  --bg: #f5f3ee;
   --surface: #ffffff;
-  --border: #e2e8f0;
-  --text: #0f172a;
-  --muted: #64748b;
+  --border: #e4e0d8;
+  --text: #141210;
+  --muted: #5c574f;
 }
 
 body {
   background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 90% 50% at 70% -10%, rgba(217, 119, 6, 0.06), transparent 60%),
+    radial-gradient(circle, rgba(20, 18, 16, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
+  background-attachment: fixed;
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-instrument-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-bricolage), var(--font-instrument-sans), sans-serif;
+}
+
+.font-mono-num {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle select chevron */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235c574f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 14px 14px;
+  padding-right: 2.1rem !important;
+}
+
+/* Refined focus treatment */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid rgba(20, 18, 16, 0.25);
+  outline-offset: 2px;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d5cfc4;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b5ae9f;
+}
+
+/* Surface & Motion Utilities */
+.card-surface {
+  background: #ffffff;
+  border: 1px solid #e4e0d8;
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(20, 18, 16, 0.03), 0 4px 16px -8px rgba(20, 18, 16, 0.05);
+}
+
+.card-interactive {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: #cbc4b6;
+  box-shadow: 0 1px 3px rgba(20, 18, 16, 0.04), 0 14px 32px -16px rgba(20, 18, 16, 0.14);
+}
+
+.btn-primary {
+  background-color: #141210;
+  color: #f7f5f0;
+  box-shadow: 0 1px 2px rgba(20, 18, 16, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: background-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #292521;
+  box-shadow: 0 6px 16px -8px rgba(20, 18, 16, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-secondary {
+  background-color: #ffffff;
+  color: #2a2622;
+  border: 1px solid #e4e0d8;
+  box-shadow: 0 1px 2px rgba(20, 18, 16, 0.03);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: #faf8f4;
+  border-color: #cbc4b6;
+  color: #141210;
+}
+
+.field-input {
+  background-color: #ffffff;
+  border: 1px solid #dcd6cb;
+  color: #141210;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.field-input:hover {
+  border-color: #bfb8aa;
+}
+
+.field-input:focus {
+  border-color: #141210;
+  box-shadow: 0 0 0 3px rgba(20, 18, 16, 0.08);
+  outline: none;
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.42);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(217, 119, 6, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0);
+  }
+}
+
+.animate-rise {
+  animation: riseIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-modal {
+  animation: modalIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dot-pulse {
+  animation: pulseRing 2.2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-modal,
+  .dot-pulse {
+    animation: none;
+  }
+  .card-interactive {
+    transition: border-color 150ms ease;
+  }
+  .card-interactive:hover {
+    transform: none;
+  }
 }

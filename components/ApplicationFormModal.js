@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { APPLICATION_STATUSES, isValidHttpUrl, toDateInputValue } from "@/lib/constants";
+import {
+  APPLICATION_STATUSES,
+  isValidHttpUrl,
+  toDateInputValue,
+} from "@/lib/constants";
 
 const EMPTY_FORM = {
   companyName: "",
@@ -133,15 +137,18 @@ export default function ApplicationFormModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#141210]/45 p-4 backdrop-blur-[3px]">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="app-form-title"
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-xl border border-slate-200 bg-white shadow-lg"
+        className="animate-modal flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-[#e4e0d8] bg-white shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 id="app-form-title" className="text-base font-semibold text-slate-900">
+        <div className="flex items-center justify-between border-b border-[#ece8df] px-6 py-4">
+          <h2
+            id="app-form-title"
+            className="font-display text-lg font-semibold tracking-tight text-[#141210]"
+          >
             {isEditing ? "Edit Application" : "Add New Application"}
           </h2>
           <button
@@ -149,23 +156,29 @@ export default function ApplicationFormModal({
             onClick={onClose}
             disabled={submitting}
             aria-label="Close modal"
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1.5 text-[#8a8377] transition-colors hover:bg-[#f2efe8] hover:text-[#141210]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="overflow-y-auto px-5 py-4 space-y-4">
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-4 overflow-y-auto px-6 py-5"
+        >
           {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">
               {error}
             </div>
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="companyName" className="mb-1 block text-sm font-medium text-slate-700">
-                Company Name <span className="text-rose-500">*</span>
+              <label
+                htmlFor="companyName"
+                className="mb-1.5 block text-xs font-medium text-[#443f38]"
+              >
+                Company Name <span className="text-rose-600">*</span>
               </label>
               <input
                 id="companyName"
@@ -174,13 +187,16 @@ export default function ApplicationFormModal({
                 value={form.companyName}
                 onChange={updateField("companyName")}
                 placeholder="e.g. Google"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                className="field-input w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor="jobRole" className="mb-1 block text-sm font-medium text-slate-700">
-                Job Role <span className="text-rose-500">*</span>
+              <label
+                htmlFor="jobRole"
+                className="mb-1.5 block text-xs font-medium text-[#443f38]"
+              >
+                Job Role <span className="text-rose-600">*</span>
               </label>
               <input
                 id="jobRole"
@@ -189,21 +205,24 @@ export default function ApplicationFormModal({
                 value={form.jobRole}
                 onChange={updateField("jobRole")}
                 placeholder="e.g. Software Engineer Intern"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                className="field-input w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label htmlFor="status" className="mb-1 block text-sm font-medium text-slate-700">
+              <label
+                htmlFor="status"
+                className="mb-1.5 block text-xs font-medium text-[#443f38]"
+              >
                 Status
               </label>
               <select
                 id="status"
                 value={form.status}
                 onChange={updateField("status")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                className="field-input w-full rounded-xl px-3 py-2 text-sm"
               >
                 {APPLICATION_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -214,7 +233,10 @@ export default function ApplicationFormModal({
             </div>
 
             <div>
-              <label htmlFor="applicationDate" className="mb-1 block text-sm font-medium text-slate-700">
+              <label
+                htmlFor="applicationDate"
+                className="mb-1.5 block text-xs font-medium text-[#443f38]"
+              >
                 Application Date
               </label>
               <input
@@ -222,13 +244,17 @@ export default function ApplicationFormModal({
                 type="date"
                 value={form.applicationDate}
                 onChange={updateField("applicationDate")}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                className="field-input w-full rounded-xl px-3 py-2 font-mono-num text-sm"
               />
             </div>
 
             <div>
-              <label htmlFor="package" className="mb-1 block text-sm font-medium text-slate-700">
-                Package <span className="text-xs font-normal text-slate-400">(optional)</span>
+              <label
+                htmlFor="package"
+                className="mb-1.5 block text-xs font-medium text-[#443f38]"
+              >
+                Package{" "}
+                <span className="font-normal text-[#8a8377]">(optional)</span>
               </label>
               <input
                 id="package"
@@ -236,14 +262,18 @@ export default function ApplicationFormModal({
                 value={form.package}
                 onChange={updateField("package")}
                 placeholder="e.g. 12 LPA or ₹50k/mo"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+                className="field-input w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="jobLink" className="mb-1 block text-sm font-medium text-slate-700">
-              Job Link <span className="text-xs font-normal text-slate-400">(optional)</span>
+            <label
+              htmlFor="jobLink"
+              className="mb-1.5 block text-xs font-medium text-[#443f38]"
+            >
+              Job Link{" "}
+              <span className="font-normal text-[#8a8377]">(optional)</span>
             </label>
             <input
               id="jobLink"
@@ -251,13 +281,17 @@ export default function ApplicationFormModal({
               value={form.jobLink}
               onChange={updateField("jobLink")}
               placeholder="https://careers.example.com/job/123"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+              className="field-input w-full rounded-xl px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label htmlFor="jobDescription" className="mb-1 block text-sm font-medium text-slate-700">
-              Job Description <span className="text-xs font-normal text-slate-400">(optional)</span>
+            <label
+              htmlFor="jobDescription"
+              className="mb-1.5 block text-xs font-medium text-[#443f38]"
+            >
+              Job Description{" "}
+              <span className="font-normal text-[#8a8377]">(optional)</span>
             </label>
             <textarea
               id="jobDescription"
@@ -265,13 +299,17 @@ export default function ApplicationFormModal({
               value={form.jobDescription}
               onChange={updateField("jobDescription")}
               placeholder="Key responsibilities, skills, or notes from the job posting..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+              className="field-input w-full rounded-xl px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label htmlFor="additionalInfo" className="mb-1 block text-sm font-medium text-slate-700">
-              Additional Information <span className="text-xs font-normal text-slate-400">(optional)</span>
+            <label
+              htmlFor="additionalInfo"
+              className="mb-1.5 block text-xs font-medium text-[#443f38]"
+            >
+              Additional Information{" "}
+              <span className="font-normal text-[#8a8377]">(optional)</span>
             </label>
             <textarea
               id="additionalInfo"
@@ -279,19 +317,25 @@ export default function ApplicationFormModal({
               value={form.additionalInfo}
               onChange={updateField("additionalInfo")}
               placeholder="Location, referral details, bond terms, campus drive notes..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+              className="field-input w-full rounded-xl px-3 py-2 text-sm"
             />
           </div>
 
           <div>
-            <label htmlFor="resumeId" className="mb-1 block text-sm font-medium text-slate-700">
-              Resume Name <span className="text-xs font-normal text-slate-400">(optional, label only)</span>
+            <label
+              htmlFor="resumeId"
+              className="mb-1.5 block text-xs font-medium text-[#443f38]"
+            >
+              Resume Name{" "}
+              <span className="font-normal text-[#8a8377]">
+                (optional, label only)
+              </span>
             </label>
             <select
               id="resumeId"
               value={form.resumeId}
               onChange={updateField("resumeId")}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+              className="field-input w-full rounded-xl px-3 py-2 text-sm"
             >
               <option value="">None (optional)</option>
               {resumes
@@ -305,19 +349,19 @@ export default function ApplicationFormModal({
             </select>
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-2.5 border-t border-[#ece8df] pt-4">
             <button
               type="button"
               onClick={onClose}
               disabled={submitting}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              className="btn-secondary rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-60"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+              className="btn-primary rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-60"
             >
               {submitting
                 ? isEditing

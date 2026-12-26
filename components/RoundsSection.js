@@ -14,29 +14,30 @@ import {
 import RoundTimeline from "@/components/RoundTimeline";
 import RoundFormModal from "@/components/RoundFormModal";
 import ConfirmModal from "@/components/ConfirmModal";
-import {
-  formatDateTime,
-  isValidHttpUrl,
-} from "@/lib/constants";
+import { formatDateTime, isValidHttpUrl } from "@/lib/constants";
 
 function getStatusPillStyle(status) {
-  if (status === "Completed") return "bg-emerald-50 text-emerald-700 border-emerald-200";
+  if (status === "Completed")
+    return "bg-emerald-50 text-emerald-800 border-emerald-200/90";
   if (
     status === "Email Received" ||
     status === "Scheduled" ||
     status === "In Progress" ||
     status === "Awaiting Result"
   ) {
-    return "bg-amber-50 text-amber-700 border-amber-200";
+    return "bg-amber-50 text-amber-800 border-amber-200/90";
   }
-  return "bg-slate-100 text-slate-600 border-slate-200";
+  return "bg-stone-100 text-stone-600 border-stone-200";
 }
 
 function getResultPillStyle(result) {
-  if (result === "Cleared") return "bg-emerald-50 text-emerald-700 border-emerald-200";
-  if (result === "Not Cleared") return "bg-rose-50 text-rose-700 border-rose-200";
-  if (result === "Awaiting Result") return "bg-amber-50 text-amber-700 border-amber-200";
-  return "bg-slate-100 text-slate-600 border-slate-200";
+  if (result === "Cleared")
+    return "bg-emerald-50 text-emerald-800 border-emerald-200/90";
+  if (result === "Not Cleared")
+    return "bg-rose-50 text-rose-800 border-rose-200/90";
+  if (result === "Awaiting Result")
+    return "bg-amber-50 text-amber-800 border-amber-200/90";
+  return "bg-stone-100 text-stone-600 border-stone-200";
 }
 
 export default function RoundsSection({ applicationId }) {
@@ -215,18 +216,25 @@ export default function RoundsSection({ applicationId }) {
   };
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+    <section
+      style={{ animationDelay: "90ms" }}
+      className="card-surface animate-rise p-6 sm:p-7"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ece8df] pb-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">Hiring Rounds</h2>
-          <p className="text-xs text-slate-500">
-            Click a dot to edit details. Hold the grip handle to drag rounds up or down.
+          <h2 className="font-display text-lg font-semibold tracking-tight text-[#141210]">
+            Hiring Rounds
+          </h2>
+          <p className="text-xs text-[#8a8377]">
+            Click any dot to edit details · Hold the grip handle to drag rounds up or down.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {reordering && (
-            <span className="text-xs text-slate-500">Saving order...</span>
+            <span className="font-mono-num text-[11px] text-amber-700">
+              Saving order…
+            </span>
           )}
           <button
             type="button"
@@ -234,7 +242,7 @@ export default function RoundsSection({ applicationId }) {
               setEditingRound(null);
               setFormOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800"
+            className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-sm font-medium"
           >
             <Plus className="h-4 w-4" />
             <span>Add Round</span>
@@ -243,37 +251,45 @@ export default function RoundsSection({ applicationId }) {
       </div>
 
       {error && (
-        <div className="mt-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+        <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <p className="py-8 text-center text-sm text-slate-500">Loading rounds...</p>
+        <div className="mt-5 space-y-3">
+          <div className="h-24 animate-pulse rounded-xl bg-[#f5f3ee]" />
+          <div className="h-16 animate-pulse rounded-xl bg-[#f5f3ee]" />
+        </div>
       ) : (
         <div className="mt-5 space-y-6">
-          {/* Detailed Visual Timeline */}
-          <div className="rounded-lg border border-slate-100 bg-slate-50/70 p-4">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-slate-500">
-                Timeline
+          {/* Detailed Timeline Box */}
+          <div className="rounded-2xl border border-[#ece8df] bg-[#faf8f4] p-4 sm:p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8a8377]">
+                Progress Timeline
               </span>
-              <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Completed
+              <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#5c574f]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
+                  Completed
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Active
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+                  Active
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-slate-300" /> Upcoming
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-[#cbc4b6] bg-[#f5f3ee]" />
+                  Upcoming
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Not Cleared
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-600" />
+                  Not Cleared
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full border-2 border-dashed border-slate-400 bg-white" /> Cancelled
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border-2 border-dashed border-stone-400 bg-white" />
+                  Cancelled
                 </span>
               </div>
             </div>
@@ -300,10 +316,10 @@ export default function RoundsSection({ applicationId }) {
                       if (el) itemRefs.current.set(round._id, el);
                       else itemRefs.current.delete(round._id);
                     }}
-                    className={`rounded-lg border bg-white p-3.5 transition-shadow ${
+                    className={`rounded-xl border bg-white p-4 transition-all duration-150 ${
                       isDragging
-                        ? "z-10 border-slate-900 bg-slate-50 shadow-md ring-1 ring-slate-900"
-                        : "border-slate-200"
+                        ? "z-10 scale-[1.01] border-[#141210] bg-[#faf8f4] shadow-lg ring-1 ring-[#141210]"
+                        : "border-[#e4e0d8] hover:border-[#cbc4b6]"
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -312,7 +328,7 @@ export default function RoundsSection({ applicationId }) {
                         onPointerDown={(e) => handlePointerDown(round._id, e)}
                         aria-label={`Hold and drag to reorder ${round.name}`}
                         title="Hold and drag to reorder"
-                        className="mt-0.5 cursor-grab touch-none rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing"
+                        className="mt-0.5 cursor-grab touch-none rounded-lg p-1 text-[#a8a093] transition-colors hover:bg-[#f2efe8] hover:text-[#141210] active:cursor-grabbing"
                       >
                         <GripVertical className="h-4 w-4" />
                       </button>
@@ -320,13 +336,13 @@ export default function RoundsSection({ applicationId }) {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex min-w-0 items-center gap-2">
-                            <span className="text-xs font-medium text-slate-400">
-                              #{index + 1}
+                            <span className="font-mono-num text-xs font-medium text-[#8a8377]">
+                              {String(index + 1).padStart(2, "0")}
                             </span>
                             <button
                               type="button"
                               onClick={() => openEditRound(round)}
-                              className="truncate text-sm font-semibold text-slate-900 hover:underline"
+                              className="truncate font-display text-[15px] font-semibold text-[#141210] hover:underline"
                             >
                               {round.name}
                             </button>
@@ -334,7 +350,7 @@ export default function RoundsSection({ applicationId }) {
 
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`rounded-full border px-2 py-0.5 text-xs font-medium ${getStatusPillStyle(
+                              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${getStatusPillStyle(
                                 round.status
                               )}`}
                             >
@@ -342,7 +358,7 @@ export default function RoundsSection({ applicationId }) {
                             </span>
                             {round.result && round.result !== "Pending" && (
                               <span
-                                className={`rounded-full border px-2 py-0.5 text-xs font-medium ${getResultPillStyle(
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${getResultPillStyle(
                                   round.result
                                 )}`}
                               >
@@ -352,16 +368,16 @@ export default function RoundsSection({ applicationId }) {
                           </div>
                         </div>
 
-                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5c574f]">
                           {round.scheduledAt && (
-                            <span className="inline-flex items-center gap-1">
-                              <Calendar className="h-3.5 w-3.5" />
+                            <span className="inline-flex items-center gap-1 font-mono-num">
+                              <Calendar className="h-3.5 w-3.5 text-[#8a8377]" />
                               {formatDateTime(round.scheduledAt)}
                             </span>
                           )}
                           {round.mode && round.mode !== "Not Set" && (
                             <span className="inline-flex items-center gap-1">
-                              <MapPin className="h-3.5 w-3.5" />
+                              <MapPin className="h-3.5 w-3.5 text-[#8a8377]" />
                               {round.mode}
                             </span>
                           )}
@@ -371,7 +387,7 @@ export default function RoundsSection({ applicationId }) {
                                 href={locationValue}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-sky-700 hover:underline"
+                                className="inline-flex items-center gap-1 text-sky-800 hover:underline"
                               >
                                 <span>Meeting link</span>
                                 <ExternalLink className="h-3 w-3" />
@@ -382,7 +398,7 @@ export default function RoundsSection({ applicationId }) {
                         </div>
 
                         {round.instructions && (
-                          <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-xs text-slate-600">
+                          <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-xs leading-relaxed text-[#5c574f]">
                             {round.instructions}
                           </p>
                         )}
@@ -394,18 +410,18 @@ export default function RoundsSection({ applicationId }) {
                           onClick={() => openEditRound(round)}
                           title="Edit round"
                           aria-label={`Edit ${round.name}`}
-                          className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                          className="rounded-lg p-1.5 text-[#5c574f] transition-colors hover:bg-[#f2efe8] hover:text-[#141210]"
                         >
-                          <Pencil className="h-4 w-4" />
+                          <Pencil className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(round)}
                           title="Delete round"
                           aria-label={`Delete ${round.name}`}
-                          className="rounded-md p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-lg p-1.5 text-[#5c574f] transition-colors hover:bg-rose-50 hover:text-rose-700"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>

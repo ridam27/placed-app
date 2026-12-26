@@ -1,12 +1,16 @@
-import { STATUS_STYLES } from "@/lib/constants";
+import { STATUS_DOT_COLORS, STATUS_STYLES } from "@/lib/constants";
 
 export default function StatusBadge({ status }) {
-  const style = STATUS_STYLES[status] || "bg-slate-100 text-slate-700 border-slate-200";
+  const style =
+    STATUS_STYLES[status] || "bg-stone-100 text-stone-700 border-stone-200";
+  const dot = STATUS_DOT_COLORS[status] || "bg-stone-400";
+
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${style}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-[0.01em] whitespace-nowrap ${style}`}
     >
-      {status}
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
+      <span>{status}</span>
     </span>
   );
 }

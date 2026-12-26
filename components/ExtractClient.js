@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Trash2,
   Plus,
+  ShieldCheck,
 } from "lucide-react";
 import {
   APPLICATION_STATUSES,
@@ -332,7 +333,11 @@ export default function ExtractClient() {
               return;
             }
           }
-        } else if (roundAction === "update_one" && selectedRoundId && validRounds[0]) {
+        } else if (
+          roundAction === "update_one" &&
+          selectedRoundId &&
+          validRounds[0]
+        ) {
           const r = validRounds[0];
           const scheduledAt = buildScheduledIso(r);
           const patchRound = {
@@ -375,20 +380,23 @@ export default function ExtractClient() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-slate-900">
-          <Sparkles className="h-5 w-5 text-slate-700" />
-          <span>AI Email Extraction</span>
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Paste email text or temporarily drop a screenshot/PDF. Extracts company, role, CTC/package, eligibility notes, and every hiring round — processed in memory and discarded immediately.
+      <header className="animate-rise">
+        <p className="font-mono-num text-[11px] font-medium uppercase tracking-[0.14em] text-[#8a8377]">
+          Gemini · In-Memory Only
         </p>
-      </div>
+        <h1 className="mt-1 flex items-center gap-2.5 font-display text-3xl font-semibold tracking-tight text-[#141210]">
+          <span>AI Email Extraction</span>
+          <Sparkles className="h-5 w-5 text-amber-600" />
+        </h1>
+        <p className="mt-1 text-sm text-[#5c574f]">
+          Extract company, role, BE/BTech CTC, eligibility notes, and every hiring round from pasted text or a temporary screenshot/PDF.
+        </p>
+      </header>
 
       {saveSuccess && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+        <div className="animate-rise flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
             <span>
               Confirmed changes saved to MongoDB
               {saveSuccess.roundCount > 0
@@ -404,9 +412,9 @@ export default function ExtractClient() {
             onClick={() =>
               router.push(`/applications/${saveSuccess.applicationId}`)
             }
-            className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
+            className="rounded-xl bg-emerald-700 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-800"
           >
-            Open Application
+            Open Application →
           </button>
         </div>
       )}
@@ -414,14 +422,21 @@ export default function ExtractClient() {
       {/* Step 1: Input */}
       <form
         onSubmit={handleExtract}
-        className="space-y-4 rounded-xl border border-slate-200 bg-white p-6"
+        style={{ animationDelay: "50ms" }}
+        className="card-surface animate-rise space-y-5 p-6 sm:p-7"
       >
-        <h2 className="text-base font-semibold text-slate-900">
-          1. Provide Placement Email / Notice
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ece8df] pb-3.5">
+          <h2 className="font-display text-lg font-semibold tracking-tight text-[#141210]">
+            1. Provide Placement Email / Notice
+          </h2>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Zero storage
+          </span>
+        </div>
 
         {extractError && (
-          <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+          <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{extractError}</span>
           </div>
@@ -430,10 +445,10 @@ export default function ExtractClient() {
         <div>
           <label
             htmlFor="emailText"
-            className="mb-1 block text-sm font-medium text-slate-700"
+            className="mb-1.5 block text-xs font-medium text-[#443f38]"
           >
             Paste Email / JD Text{" "}
-            <span className="text-xs font-normal text-slate-400">
+            <span className="font-normal text-[#8a8377]">
               (optional if uploading file)
             </span>
           </label>
@@ -443,17 +458,17 @@ export default function ExtractClient() {
             value={emailText}
             onChange={(e) => setEmailText(e.target.value)}
             placeholder="Paste the placement email or drive notice here..."
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+            className="field-input w-full rounded-xl px-3.5 py-2.5 text-sm leading-relaxed"
           />
         </div>
 
         <div>
           <label
             htmlFor="extractFile"
-            className="mb-1 block text-sm font-medium text-slate-700"
+            className="mb-1.5 block text-xs font-medium text-[#443f38]"
           >
             Temporary Screenshot or PDF{" "}
-            <span className="text-xs font-normal text-slate-400">
+            <span className="font-normal text-[#8a8377]">
               (PNG, JPG, WebP, PDF · max 10 MB · discarded after extraction)
             </span>
           </label>
@@ -470,23 +485,25 @@ export default function ExtractClient() {
             />
             <label
               htmlFor="extractFile"
-              className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="btn-secondary inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium"
             >
-              <Upload className="h-4 w-4" />
+              <Upload className="h-4 w-4 text-[#5c574f]" />
               <span>{file ? "Change file" : "Choose screenshot or PDF"}</span>
             </label>
 
             {file && (
-              <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700">
-                <span className="max-w-[220px] truncate">{file.name}</span>
-                <span className="text-slate-400">
+              <div className="inline-flex items-center gap-2 rounded-xl border border-[#e4e0d8] bg-[#faf8f4] px-3 py-1.5 text-xs text-[#2a2622]">
+                <span className="max-w-[220px] truncate font-medium">
+                  {file.name}
+                </span>
+                <span className="font-mono-num text-[#8a8377]">
                   ({Math.round(file.size / 1024)} KB)
                 </span>
                 <button
                   type="button"
                   onClick={clearFile}
                   aria-label="Remove file"
-                  className="text-slate-400 hover:text-slate-700"
+                  className="text-[#8a8377] transition-colors hover:text-[#141210]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -495,13 +512,17 @@ export default function ExtractClient() {
           </div>
         </div>
 
-        <div className="flex justify-end pt-2">
+        <div className="flex justify-end border-t border-[#ece8df] pt-4">
           <button
             type="submit"
             disabled={extracting}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+            className="btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium disabled:opacity-60"
           >
-            <Sparkles className="h-4 w-4" />
+            <Sparkles
+              className={`h-4 w-4 text-amber-400 ${
+                extracting ? "animate-pulse" : ""
+              }`}
+            />
             <span>{extracting ? "Extracting..." : "Extract Details"}</span>
           </button>
         </div>
@@ -509,15 +530,15 @@ export default function ExtractClient() {
 
       {/* Step 2: Editable Review Screen */}
       {review && (
-        <section className="space-y-6 rounded-xl border border-amber-200 bg-white p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <section className="animate-rise space-y-6 rounded-2xl border border-amber-300/90 bg-white p-6 shadow-md sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#ece8df] pb-4">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="font-display text-lg font-semibold tracking-tight text-[#141210]">
                 2. Review & Confirm Extracted Details
               </h2>
-              <p className="mt-0.5 text-xs text-amber-700">
+              <p className="mt-0.5 text-xs text-amber-800">
                 Nothing has been saved yet. Edit any field or round below and click Confirm & Save.
-                {modelUsed ? ` (Extracted via ${modelUsed})` : ""}
+                {modelUsed ? ` (${modelUsed})` : ""}
               </p>
             </div>
             <button
@@ -526,7 +547,7 @@ export default function ExtractClient() {
                 setReview(null);
                 setSaveError("");
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              className="btn-secondary inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-medium"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>Discard</span>
@@ -534,13 +555,14 @@ export default function ExtractClient() {
           </div>
 
           {review.summaryNote && (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-              <span className="font-semibold">Summary:</span> {review.summaryNote}
+            <div className="rounded-xl border border-[#ece8df] bg-[#faf8f4] px-4 py-2.5 text-xs leading-relaxed text-[#443f38]">
+              <span className="font-semibold text-[#141210]">Summary:</span>{" "}
+              {review.summaryNote}
             </div>
           )}
 
           {saveError && (
-            <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{saveError}</span>
             </div>
@@ -548,37 +570,37 @@ export default function ExtractClient() {
 
           {/* Application Details */}
           <div className="space-y-4">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8a8377]">
               Application Details
             </h3>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
+                <label className="mb-1.5 block text-xs font-medium text-[#443f38]">
                   Company Name
                 </label>
                 <input
                   type="text"
                   value={review.companyName}
                   onChange={updateField("companyName")}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                  className="field-input w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
+                <label className="mb-1.5 block text-xs font-medium text-[#443f38]">
                   Job Role
                 </label>
                 <input
                   type="text"
                   value={review.jobRole}
                   onChange={updateField("jobRole")}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                  className="field-input w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
+                <label className="mb-1.5 block text-xs font-medium text-[#443f38]">
                   Package / CTC
                 </label>
                 <input
@@ -586,18 +608,18 @@ export default function ExtractClient() {
                   value={review.package}
                   onChange={updateField("package")}
                   placeholder="e.g. 5.00 LPA* (incl. ₹80k joining bonus)"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                  className="field-input w-full rounded-xl px-3 py-2 font-mono-num text-sm"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
+                <label className="mb-1.5 block text-xs font-medium text-[#443f38]">
                   Application Status (optional)
                 </label>
                 <select
                   value={review.applicationStatus}
                   onChange={updateField("applicationStatus")}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                  className="field-input w-full rounded-xl px-3 py-2 text-sm"
                 >
                   <option value="">Keep default / unchanged</option>
                   {APPLICATION_STATUSES.map((s) => (
@@ -610,40 +632,40 @@ export default function ExtractClient() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1.5 block text-xs font-medium text-[#443f38]">
                 Job Description / Overview
               </label>
               <textarea
                 rows={2}
                 value={review.jobDescription}
                 onChange={updateField("jobDescription")}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                className="field-input w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1.5 block text-xs font-medium text-[#443f38]">
                 Additional Info (eligibility, bonus, warnings)
               </label>
               <textarea
                 rows={2}
                 value={review.additionalInfo}
                 onChange={updateField("additionalInfo")}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                className="field-input w-full rounded-xl px-3 py-2 text-sm"
               />
             </div>
           </div>
 
           {/* Extracted Hiring Rounds */}
-          <div className="space-y-3 border-t border-slate-100 pt-5">
+          <div className="space-y-3 border-t border-[#ece8df] pt-5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#8a8377]">
                 Extracted Hiring Rounds ({review.rounds.length})
               </h3>
               <button
                 type="button"
                 onClick={addEmptyRound}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="btn-secondary inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-medium"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add Round</span>
@@ -651,7 +673,7 @@ export default function ExtractClient() {
             </div>
 
             {review.rounds.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
+              <p className="rounded-xl border border-dashed border-[#d4cec2] p-5 text-center text-xs text-[#8a8377]">
                 No specific rounds extracted. Click &ldquo;Add Round&rdquo; if you want to add one manually.
               </p>
             ) : (
@@ -659,17 +681,17 @@ export default function ExtractClient() {
                 {review.rounds.map((r, index) => (
                   <div
                     key={r._key}
-                    className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-4"
+                    className="space-y-3 rounded-xl border border-[#e4e0d8] bg-[#faf8f4] p-4"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-600">
-                        Round {index + 1}
+                      <span className="font-mono-num text-xs font-semibold text-[#5c574f]">
+                        Round {String(index + 1).padStart(2, "0")}
                       </span>
                       <button
                         type="button"
                         onClick={() => removeRound(r._key)}
                         aria-label={`Remove round ${index + 1}`}
-                        className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded-lg p-1 text-[#8a8377] transition-colors hover:bg-rose-50 hover:text-rose-700"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -677,25 +699,25 @@ export default function ExtractClient() {
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                        <label className="mb-1 block text-[11px] font-medium text-[#5c574f]">
                           Round Name
                         </label>
                         <input
                           type="text"
                           value={r.name}
                           onChange={updateRound(r._key, "name")}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                          className="field-input w-full rounded-xl px-3 py-1.5 text-sm"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                        <label className="mb-1 block text-[11px] font-medium text-[#5c574f]">
                           Mode
                         </label>
                         <select
                           value={r.mode}
                           onChange={updateRound(r._key, "mode")}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                          className="field-input w-full rounded-xl px-3 py-1.5 text-sm"
                         >
                           {ROUND_MODES.map((m) => (
                             <option key={m} value={m}>
@@ -706,37 +728,37 @@ export default function ExtractClient() {
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                        <label className="mb-1 block text-[11px] font-medium text-[#5c574f]">
                           Date
                         </label>
                         <input
                           type="date"
                           value={r.roundDate}
                           onChange={updateRound(r._key, "roundDate")}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                          className="field-input w-full rounded-xl px-3 py-1.5 font-mono-num text-sm"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                        <label className="mb-1 block text-[11px] font-medium text-[#5c574f]">
                           Time
                         </label>
                         <input
                           type="time"
                           value={r.roundTime}
                           onChange={updateRound(r._key, "roundTime")}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                          className="field-input w-full rounded-xl px-3 py-1.5 font-mono-num text-sm"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                        <label className="mb-1 block text-[11px] font-medium text-[#5c574f]">
                           Progress Status
                         </label>
                         <select
                           value={r.status}
                           onChange={updateRound(r._key, "status")}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                          className="field-input w-full rounded-xl px-3 py-1.5 text-sm"
                         >
                           {ROUND_STATUSES.map((s) => (
                             <option key={s} value={s}>
@@ -747,13 +769,13 @@ export default function ExtractClient() {
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                        <label className="mb-1 block text-[11px] font-medium text-[#5c574f]">
                           Result
                         </label>
                         <select
                           value={r.result}
                           onChange={updateRound(r._key, "result")}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                          className="field-input w-full rounded-xl px-3 py-1.5 text-sm"
                         >
                           {ROUND_RESULTS.map((resOpt) => (
                             <option key={resOpt} value={resOpt}>
@@ -766,26 +788,26 @@ export default function ExtractClient() {
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                        <label className="mb-1 block text-[11px] font-medium text-[#5c574f]">
                           Meeting Link / Location
                         </label>
                         <input
                           type="text"
                           value={r.meetingLink}
                           onChange={updateRound(r._key, "meetingLink")}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                          className="field-input w-full rounded-xl px-3 py-1.5 text-sm"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                        <label className="mb-1 block text-[11px] font-medium text-[#5c574f]">
                           Instructions / Notes
                         </label>
                         <input
                           type="text"
                           value={r.instructions}
                           onChange={updateRound(r._key, "instructions")}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                          className="field-input w-full rounded-xl px-3 py-1.5 text-sm"
                         />
                       </div>
                     </div>
@@ -796,29 +818,31 @@ export default function ExtractClient() {
           </div>
 
           {/* Save Destination */}
-          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <div className="space-y-3 rounded-xl border border-[#e4e0d8] bg-[#faf8f4] p-4">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#8a8377]">
               Save Target
             </div>
 
-            <div className="flex flex-wrap gap-4 text-sm">
-              <label className="inline-flex items-center gap-2">
+            <div className="flex flex-wrap gap-5 text-sm text-[#2a2622]">
+              <label className="inline-flex cursor-pointer items-center gap-2">
                 <input
                   type="radio"
                   name="targetMode"
                   value="new"
                   checked={targetMode === "new"}
                   onChange={() => setTargetMode("new")}
+                  className="accent-[#141210]"
                 />
                 <span>Create new application</span>
               </label>
-              <label className="inline-flex items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-2">
                 <input
                   type="radio"
                   name="targetMode"
                   value="existing"
                   checked={targetMode === "existing"}
                   onChange={() => setTargetMode("existing")}
+                  className="accent-[#141210]"
                 />
                 <span>Update existing application</span>
               </label>
@@ -832,7 +856,7 @@ export default function ExtractClient() {
                     setSelectedAppId(e.target.value);
                     setSelectedRoundId("");
                   }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                  className="field-input w-full rounded-xl px-3 py-2 text-sm"
                 >
                   <option value="">Select an application...</option>
                   {applications.map((a) => (
@@ -847,7 +871,7 @@ export default function ExtractClient() {
                     <select
                       value={roundAction}
                       onChange={(e) => setRoundAction(e.target.value)}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                      className="field-input rounded-xl px-3 py-2 text-sm"
                     >
                       <option value="add_all">
                         Add all extracted rounds ({review.rounds.length})
@@ -862,7 +886,7 @@ export default function ExtractClient() {
                       <select
                         value={selectedRoundId}
                         onChange={(e) => setSelectedRoundId(e.target.value)}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
+                        className="field-input rounded-xl px-3 py-2 text-sm"
                       >
                         <option value="">Select round to update...</option>
                         {(selectedApp.rounds || []).map((r) => (
@@ -875,22 +899,24 @@ export default function ExtractClient() {
                   </div>
                 )}
 
-                <div className="flex flex-wrap gap-4 text-xs text-slate-700">
-                  <label className="inline-flex items-center gap-2">
+                <div className="flex flex-wrap gap-4 text-xs text-[#443f38]">
+                  <label className="inline-flex cursor-pointer items-center gap-2">
                     <input
                       type="checkbox"
                       checked={updateAppDetails}
                       onChange={(e) => setUpdateAppDetails(e.target.checked)}
+                      className="accent-[#141210]"
                     />
                     <span>Update CTC, job description & additional info</span>
                   </label>
 
                   {review.applicationStatus && (
-                    <label className="inline-flex items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-2">
                       <input
                         type="checkbox"
                         checked={updateAppStatus}
                         onChange={(e) => setUpdateAppStatus(e.target.checked)}
+                        className="accent-[#141210]"
                       />
                       <span>
                         Update status to{" "}
@@ -903,7 +929,7 @@ export default function ExtractClient() {
             )}
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => {
@@ -911,7 +937,7 @@ export default function ExtractClient() {
                 setSaveError("");
               }}
               disabled={saving}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              className="btn-secondary rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-60"
             >
               Cancel
             </button>
@@ -919,7 +945,7 @@ export default function ExtractClient() {
               type="button"
               onClick={handleConfirmSave}
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-60"
             >
               <CheckCircle2 className="h-4 w-4" />
               <span>{saving ? "Saving..." : "Confirm & Save"}</span>
