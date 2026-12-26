@@ -1,4 +1,4 @@
-package dev.ridamsatkar.placed.ui.screens
+package com.placed.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -60,17 +60,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.ridamsatkar.placed.data.ApiClient
-import dev.ridamsatkar.placed.data.AppConstants
-import dev.ridamsatkar.placed.data.DashboardData
-import dev.ridamsatkar.placed.data.SettingsStore
-import dev.ridamsatkar.placed.ui.components.CompanyAvatar
-import dev.ridamsatkar.placed.ui.components.EmptyState
-import dev.ridamsatkar.placed.ui.components.ErrorBanner
-import dev.ridamsatkar.placed.ui.components.PlacedCard
-import dev.ridamsatkar.placed.ui.components.RoundTimeline
-import dev.ridamsatkar.placed.ui.components.StatusBadge
-import dev.ridamsatkar.placed.ui.theme.*
+import com.placed.app.data.ApiClient
+import com.placed.app.data.AppConstants
+import com.placed.app.data.DashboardData
+import com.placed.app.data.SettingsStore
+import com.placed.app.ui.components.CompanyAvatar
+import com.placed.app.ui.components.EmptyState
+import com.placed.app.ui.components.ErrorBanner
+import com.placed.app.ui.components.PlacedCard
+import com.placed.app.ui.components.RoundTimeline
+import com.placed.app.ui.components.StatusBadge
+import com.placed.app.ui.theme.*
 import kotlinx.coroutines.launch
 
 private data class KpiItem(

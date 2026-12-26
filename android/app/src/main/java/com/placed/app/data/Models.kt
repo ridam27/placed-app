@@ -1,4 +1,4 @@
-package dev.ridamsatkar.placed.data
+package com.placed.app.data
 
 import java.time.Instant
 import java.time.LocalDate

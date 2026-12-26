@@ -1,4 +1,4 @@
-package dev.ridamsatkar.placed.ui.theme
+package com.placed.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography

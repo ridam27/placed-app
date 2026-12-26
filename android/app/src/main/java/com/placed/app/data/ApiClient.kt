@@ -1,4 +1,4 @@
-package dev.ridamsatkar.placed.data
+package com.placed.app.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,7 +25,13 @@ class ApiClient(private val settingsStore: SettingsStore) {
         .writeTimeout(60, TimeUnit.SECONDS)
         .build()
 
-    private fun baseUrl(): String = settingsStore.getBaseUrl().trimEnd('/')
+    private fun baseUrl(): String {
+        val url = settingsStore.getBaseUrl().trimEnd('/')
+        if (url.isBlank()) {
+            throw ApiException("Server URL is not set. Tap the Settings gear icon on Dashboard to enter your Vercel URL.")
+        }
+        return url
+    }
 
     private suspend fun executeJson(request: Request): JSONObject = withContext(Dispatchers.IO) {
         client.newCall(request).execute().use { res ->

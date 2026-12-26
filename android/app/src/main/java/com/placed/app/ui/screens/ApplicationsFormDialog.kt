@@ -1,4 +1,4 @@
-package dev.ridamsatkar.placed.ui.screens
+package com.placed.app.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,13 +28,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.ridamsatkar.placed.data.ApiClient
-import dev.ridamsatkar.placed.data.AppConstants
-import dev.ridamsatkar.placed.data.ApplicationItem
-import dev.ridamsatkar.placed.data.ResumeItem
-import dev.ridamsatkar.placed.ui.components.ErrorBanner
-import dev.ridamsatkar.placed.ui.theme.ObsidianInk
-import dev.ridamsatkar.placed.ui.theme.SurfaceWhite
+import com.placed.app.data.ApiClient
+import com.placed.app.data.AppConstants
+import com.placed.app.data.ApplicationItem
+import com.placed.app.data.ResumeItem
+import com.placed.app.ui.components.ErrorBanner
+import com.placed.app.ui.theme.ObsidianInk
+import com.placed.app.ui.theme.SurfaceWhite
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 

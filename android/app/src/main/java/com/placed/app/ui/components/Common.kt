@@ -1,4 +1,4 @@
-package dev.ridamsatkar.placed.ui.components
+package com.placed.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -47,9 +47,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.ridamsatkar.placed.data.AppConstants
-import dev.ridamsatkar.placed.data.RoundItem
-import dev.ridamsatkar.placed.ui.theme.*
+import com.placed.app.data.AppConstants
+import com.placed.app.data.RoundItem
+import com.placed.app.ui.theme.*
 import kotlin.math.abs
 
 private data class AvatarPalette(val bg: Color, val fg: Color, val border: Color)

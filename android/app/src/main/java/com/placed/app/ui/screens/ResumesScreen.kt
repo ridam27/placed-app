@@ -1,4 +1,4 @@
-package dev.ridamsatkar.placed.ui.screens
+package com.placed.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -55,14 +55,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.ridamsatkar.placed.data.ApiClient
-import dev.ridamsatkar.placed.data.AppConstants
-import dev.ridamsatkar.placed.data.ResumeItem
-import dev.ridamsatkar.placed.ui.components.ConfirmDialog
-import dev.ridamsatkar.placed.ui.components.EmptyState
-import dev.ridamsatkar.placed.ui.components.ErrorBanner
-import dev.ridamsatkar.placed.ui.components.PlacedCard
-import dev.ridamsatkar.placed.ui.theme.*
+import com.placed.app.data.ApiClient
+import com.placed.app.data.AppConstants
+import com.placed.app.data.ResumeItem
+import com.placed.app.ui.components.ConfirmDialog
+import com.placed.app.ui.components.EmptyState
+import com.placed.app.ui.components.ErrorBanner
+import com.placed.app.ui.components.PlacedCard
+import com.placed.app.ui.theme.*
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 

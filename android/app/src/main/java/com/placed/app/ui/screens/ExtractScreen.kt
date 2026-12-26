@@ -1,4 +1,4 @@
-package dev.ridamsatkar.placed.ui.screens
+package com.placed.app.ui.screens
 
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -59,14 +59,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.ridamsatkar.placed.data.ApiClient
-import dev.ridamsatkar.placed.data.AppConstants
-import dev.ridamsatkar.placed.data.ApplicationItem
-import dev.ridamsatkar.placed.data.ExtractedData
-import dev.ridamsatkar.placed.data.ExtractedRoundDraft
-import dev.ridamsatkar.placed.ui.components.ErrorBanner
-import dev.ridamsatkar.placed.ui.components.PlacedCard
-import dev.ridamsatkar.placed.ui.theme.*
+import com.placed.app.data.ApiClient
+import com.placed.app.data.AppConstants
+import com.placed.app.data.ApplicationItem
+import com.placed.app.data.ExtractedData
+import com.placed.app.data.ExtractedRoundDraft
+import com.placed.app.ui.components.ErrorBanner
+import com.placed.app.ui.components.PlacedCard
+import com.placed.app.ui.theme.*
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.time.LocalDateTime

@@ -6,23 +6,26 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Reads optional API_BASE_URL from root ../.env.local (never embeds secrets like MONGODB_URI or GEMINI_API_KEY)
+// Reads optional API_BASE_URL from Gradle property (-PAPI_BASE_URL=...) or root ../.env.local.
+// Never embeds secrets like MONGODB_URI or GEMINI_API_KEY, and never hardcodes a personal URL in Git.
 fun readRootApiBaseUrl(): String {
-    val defaultUrl = "https://placed.ridamsatkar.dev"
+    val cliProp = project.findProperty("API_BASE_URL")?.toString()?.trim()
+    if (!cliProp.isNullOrBlank()) return cliProp.trimEnd('/')
+
     val envFile = rootProject.file("../.env.local")
-    if (!envFile.exists()) return defaultUrl
+    if (!envFile.exists()) return ""
     val props = Properties()
     envFile.inputStream().use { props.load(it) }
     val raw = props.getProperty("API_BASE_URL")?.trim()?.trim('"')?.trim('\'')
-    return if (!raw.isNullOrBlank()) raw.trimEnd('/') else defaultUrl
+    return raw?.trimEnd('/') ?: ""
 }
 
 android {
-    namespace = "dev.ridamsatkar.placed"
+    namespace = "com.placed.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.ridamsatkar.placed"
+        applicationId = "com.placed.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -53,6 +56,13 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    applicationVariants.all {
+        outputs.all {
+            val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
+            output.outputFileName = "placed-app.apk"
+        }
     }
 }
 

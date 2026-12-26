@@ -1,7 +1,7 @@
-package dev.ridamsatkar.placed.data
+package com.placed.app.data
 
 import android.content.Context
-import dev.ridamsatkar.placed.BuildConfig
+import com.placed.app.BuildConfig
 
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("placed_prefs", Context.MODE_PRIVATE)

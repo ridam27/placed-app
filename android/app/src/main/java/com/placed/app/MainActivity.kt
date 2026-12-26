@@ -1,4 +1,4 @@
-package dev.ridamsatkar.placed
+package com.placed.app
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -58,18 +58,18 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import dev.ridamsatkar.placed.data.ApiClient
-import dev.ridamsatkar.placed.data.AppConstants
-import dev.ridamsatkar.placed.data.ReminderItem
-import dev.ridamsatkar.placed.data.SettingsStore
-import dev.ridamsatkar.placed.ui.screens.ApplicationDetailScreen
-import dev.ridamsatkar.placed.ui.screens.ApplicationFormDialog
-import dev.ridamsatkar.placed.ui.screens.ApplicationsScreen
-import dev.ridamsatkar.placed.ui.screens.DashboardScreen
-import dev.ridamsatkar.placed.ui.screens.ExtractScreen
-import dev.ridamsatkar.placed.ui.screens.RemindersScreen
-import dev.ridamsatkar.placed.ui.screens.ResumesScreen
-import dev.ridamsatkar.placed.ui.theme.*
+import com.placed.app.data.ApiClient
+import com.placed.app.data.AppConstants
+import com.placed.app.data.ReminderItem
+import com.placed.app.data.SettingsStore
+import com.placed.app.ui.screens.ApplicationDetailScreen
+import com.placed.app.ui.screens.ApplicationFormDialog
+import com.placed.app.ui.screens.ApplicationsScreen
+import com.placed.app.ui.screens.DashboardScreen
+import com.placed.app.ui.screens.ExtractScreen
+import com.placed.app.ui.screens.RemindersScreen
+import com.placed.app.ui.screens.ResumesScreen
+import com.placed.app.ui.theme.*
 import kotlinx.coroutines.launch
 
 private enum class PlacedTab(val label: String, val icon: ImageVector) {

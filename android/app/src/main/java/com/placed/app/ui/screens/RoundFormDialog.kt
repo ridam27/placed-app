@@ -1,4 +1,4 @@
-package dev.ridamsatkar.placed.ui.screens
+package com.placed.app.ui.screens
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -43,13 +43,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.ridamsatkar.placed.data.ApiClient
-import dev.ridamsatkar.placed.data.AppConstants
-import dev.ridamsatkar.placed.data.RoundItem
-import dev.ridamsatkar.placed.ui.components.ErrorBanner
-import dev.ridamsatkar.placed.ui.theme.BorderLine
-import dev.ridamsatkar.placed.ui.theme.ObsidianInk
-import dev.ridamsatkar.placed.ui.theme.SurfaceWhite
+import com.placed.app.data.ApiClient
+import com.placed.app.data.AppConstants
+import com.placed.app.data.RoundItem
+import com.placed.app.ui.components.ErrorBanner
+import com.placed.app.ui.theme.BorderLine
+import com.placed.app.ui.theme.ObsidianInk
+import com.placed.app.ui.theme.SurfaceWhite
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.time.LocalDateTime

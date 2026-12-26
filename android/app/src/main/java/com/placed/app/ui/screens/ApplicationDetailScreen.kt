@@ -1,4 +1,4 @@
-package dev.ridamsatkar.placed.ui.screens
+package com.placed.app.ui.screens
 
 import android.content.Intent
 import android.net.Uri
@@ -67,21 +67,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.ridamsatkar.placed.data.ActivityLogItem
-import dev.ridamsatkar.placed.data.ApiClient
-import dev.ridamsatkar.placed.data.AppConstants
-import dev.ridamsatkar.placed.data.ApplicationItem
-import dev.ridamsatkar.placed.data.ReminderItem
-import dev.ridamsatkar.placed.data.RoundItem
-import dev.ridamsatkar.placed.ui.components.CompanyAvatar
-import dev.ridamsatkar.placed.ui.components.ConfirmDialog
-import dev.ridamsatkar.placed.ui.components.ErrorBanner
-import dev.ridamsatkar.placed.ui.components.PlacedCard
-import dev.ridamsatkar.placed.ui.components.RoundResultBadge
-import dev.ridamsatkar.placed.ui.components.RoundStatusBadge
-import dev.ridamsatkar.placed.ui.components.RoundTimeline
-import dev.ridamsatkar.placed.ui.components.StatusBadge
-import dev.ridamsatkar.placed.ui.theme.*
+import com.placed.app.data.ActivityLogItem
+import com.placed.app.data.ApiClient
+import com.placed.app.data.AppConstants
+import com.placed.app.data.ApplicationItem
+import com.placed.app.data.ReminderItem
+import com.placed.app.data.RoundItem
+import com.placed.app.ui.components.CompanyAvatar
+import com.placed.app.ui.components.ConfirmDialog
+import com.placed.app.ui.components.ErrorBanner
+import com.placed.app.ui.components.PlacedCard
+import com.placed.app.ui.components.RoundResultBadge
+import com.placed.app.ui.components.RoundStatusBadge
+import com.placed.app.ui.components.RoundTimeline
+import com.placed.app.ui.components.StatusBadge
+import com.placed.app.ui.theme.*
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
