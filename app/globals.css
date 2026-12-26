@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-instrument-sans), "Segoe UI", sans-serif;
-  --font-display: var(--font-bricolage), var(--font-instrument-sans), sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-sans: "Instrument Sans", "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque", "Instrument Sans", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --color-canvas: #f5f3ee;
   --color-surface: #ffffff;
@@ -19,6 +19,9 @@
 
 :root {
   color-scheme: light;
+  --font-bricolage: "Bricolage Grotesque";
+  --font-instrument-sans: "Instrument Sans";
+  --font-jetbrains-mono: "JetBrains Mono";
   --bg: #f5f3ee;
   --surface: #ffffff;
   --border: #e4e0d8;
