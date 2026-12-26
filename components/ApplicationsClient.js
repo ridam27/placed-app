@@ -12,6 +12,8 @@ import {
   Trash2,
   ExternalLink,
   Briefcase,
+  CalendarClock,
+  X,
   AlertCircle,
 } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
@@ -25,6 +27,7 @@ export default function ApplicationsClient() {
   const searchParams = useSearchParams();
   const [applications, setApplications] = useState([]);
   const [resumes, setResumes] = useState([]);
+  const [availableRounds, setAvailableRounds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -32,6 +35,9 @@ export default function ApplicationsClient() {
   const [resumeFilter, setResumeFilter] = useState(
     () => searchParams.get("resumeId") || "all"
   );
+  const [roundFilter, setRoundFilter] = useState("all");
+  const [upcomingOnly, setUpcomingOnly] = useState(false);
+  const [sortKey, setSortKey] = useState("updated_desc");
   const [archivedView, setArchivedView] = useState("false");
 
   useEffect(() => {
@@ -59,6 +65,9 @@ export default function ApplicationsClient() {
       if (search.trim()) params.set("search", search.trim());
       if (statusFilter !== "all") params.set("status", statusFilter);
       if (resumeFilter !== "all") params.set("resumeId", resumeFilter);
+      if (roundFilter !== "all") params.set("round", roundFilter);
+      if (upcomingOnly) params.set("upcoming", "true");
+      if (sortKey !== "updated_desc") params.set("sort", sortKey);
       params.set("archived", archivedView);
 
       const res = await fetch(`/api/applications?${params.toString()}`, {
@@ -71,13 +80,16 @@ export default function ApplicationsClient() {
         return;
       }
       setApplications(data.applications || []);
+      if (Array.isArray(data.availableRounds)) {
+        setAvailableRounds(data.availableRounds);
+      }
     } catch (err) {
       setError(err.message || "Network error while loading applications.");
       setApplications([]);
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, resumeFilter, archivedView]);
+  }, [search, statusFilter, resumeFilter, roundFilter, upcomingOnly, sortKey, archivedView]);
 
   useEffect(() => {
     const timer = setTimeout(loadApplications, 200);
@@ -154,58 +166,125 @@ export default function ApplicationsClient() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by company or job role..."
-            className="w-full rounded-lg border border-slate-200 py-2 pr-3 pl-9 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
-          />
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by company or job role..."
+              className="w-full rounded-lg border border-slate-200 py-2 pr-3 pl-9 text-sm text-slate-900 outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900"
+            />
+          </div>
+
+          <select
+            value={sortKey}
+            onChange={(e) => setSortKey(e.target.value)}
+            aria-label="Sort applications"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900"
+          >
+            <option value="updated_desc">Recently Updated</option>
+            <option value="applied_desc">Newest Applied</option>
+            <option value="applied_asc">Oldest Applied</option>
+            <option value="company_asc">Company A–Z</option>
+          </select>
+
+          <select
+            value={archivedView}
+            onChange={(e) => setArchivedView(e.target.value)}
+            aria-label="Filter archived applications"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900"
+          >
+            <option value="false">Active Only</option>
+            <option value="true">Archived Only</option>
+            <option value="all">All (incl. Archived)</option>
+          </select>
         </div>
 
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          aria-label="Filter by status"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900"
-        >
-          <option value="all">All Statuses</option>
-          {APPLICATION_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900"
+          >
+            <option value="all">All Statuses</option>
+            {APPLICATION_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
 
-        <select
-          value={resumeFilter}
-          onChange={(e) => setResumeFilter(e.target.value)}
-          aria-label="Filter by resume"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900"
-        >
-          <option value="all">All Resumes</option>
-          <option value="none">No Resume Selected</option>
-          {resumes.map((r) => (
-            <option key={r._id} value={r._id}>
-              {r.name}
-              {r.archivedAt ? " (Archived)" : ""}
-            </option>
-          ))}
-        </select>
+          <select
+            value={roundFilter}
+            onChange={(e) => setRoundFilter(e.target.value)}
+            aria-label="Filter by current round"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900"
+          >
+            <option value="all">All Current Rounds</option>
+            <option value="none">No Rounds Yet</option>
+            {availableRounds.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
 
-        <select
-          value={archivedView}
-          onChange={(e) => setArchivedView(e.target.value)}
-          aria-label="Filter archived applications"
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-slate-900"
-        >
-          <option value="false">Active Only</option>
-          <option value="true">Archived Only</option>
-          <option value="all">All (incl. Archived)</option>
-        </select>
+          <select
+            value={resumeFilter}
+            onChange={(e) => setResumeFilter(e.target.value)}
+            aria-label="Filter by resume"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-slate-900"
+          >
+            <option value="all">All Resumes</option>
+            <option value="none">No Resume Selected</option>
+            {resumes.map((r) => (
+              <option key={r._id} value={r._id}>
+                {r.name}
+                {r.archivedAt ? " (Archived)" : ""}
+              </option>
+            ))}
+          </select>
+
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+            <input
+              type="checkbox"
+              checked={upcomingOnly}
+              onChange={(e) => setUpcomingOnly(e.target.checked)}
+              className="rounded border-slate-300"
+            />
+            <CalendarClock className="h-3.5 w-3.5 text-amber-600" />
+            <span>Upcoming events</span>
+          </label>
+
+          {(search ||
+            statusFilter !== "all" ||
+            resumeFilter !== "all" ||
+            roundFilter !== "all" ||
+            upcomingOnly ||
+            archivedView !== "false" ||
+            sortKey !== "updated_desc") && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("all");
+                setResumeFilter("all");
+                setRoundFilter("all");
+                setUpcomingOnly(false);
+                setArchivedView("false");
+                setSortKey("updated_desc");
+              }}
+              className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            >
+              <X className="h-3.5 w-3.5" />
+              <span>Clear filters</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -226,16 +305,16 @@ export default function ApplicationsClient() {
             <Briefcase className="h-5 w-5" />
           </div>
           <h2 className="mt-3 text-sm font-semibold text-slate-900">
-            {search || statusFilter !== "all" || resumeFilter !== "all" || archivedView === "true"
+            {search || statusFilter !== "all" || resumeFilter !== "all" || roundFilter !== "all" || upcomingOnly || archivedView === "true"
               ? "No matching applications"
               : "No applications yet"}
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            {search || statusFilter !== "all" || resumeFilter !== "all" || archivedView === "true"
+            {search || statusFilter !== "all" || resumeFilter !== "all" || roundFilter !== "all" || upcomingOnly || archivedView === "true"
               ? "Try adjusting your search or filter settings."
               : "Add your first campus placement application to start tracking."}
           </p>
-          {!search && statusFilter === "all" && resumeFilter === "all" && archivedView === "false" && (
+          {!search && statusFilter === "all" && resumeFilter === "all" && roundFilter === "all" && !upcomingOnly && archivedView === "false" && (
             <button
               type="button"
               onClick={() => {
@@ -311,8 +390,21 @@ export default function ApplicationsClient() {
                   )}
 
                   <div className="mt-3 pt-2 border-t border-slate-100">
-                    <div className="mb-1 text-[11px] font-medium text-slate-400">
-                      Rounds ({app.rounds?.length || 0})
+                    <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="font-medium text-slate-400">
+                        Rounds ({app.rounds?.length || 0})
+                        {app.currentRound ? (
+                          <span className="ml-1.5 text-slate-600">
+                            · Current: {app.currentRound.name}
+                          </span>
+                        ) : null}
+                      </span>
+                      {app.hasUpcomingEvent && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 border border-amber-200">
+                          <CalendarClock className="h-3 w-3" />
+                          Upcoming
+                        </span>
+                      )}
                     </div>
                     <RoundTimeline
                       rounds={app.rounds || []}

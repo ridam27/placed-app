@@ -13,12 +13,14 @@ import {
   Calendar,
   IndianRupee,
   FileText,
+  Sparkles,
   AlertCircle,
 } from "lucide-react";
 import StatusBadge from "@/components/StatusBadge";
 import ApplicationFormModal from "@/components/ApplicationFormModal";
 import ConfirmModal from "@/components/ConfirmModal";
 import RoundsSection from "@/components/RoundsSection";
+import ApplicationExtras from "@/components/ApplicationExtras";
 import { formatDate } from "@/lib/constants";
 
 export default function ApplicationDetailsClient({ id }) {
@@ -139,6 +141,13 @@ export default function ApplicationDetailsClient({ id }) {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/extract?applicationId=${application._id}`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <Sparkles className="h-4 w-4" />
+            <span>AI Extract</span>
+          </Link>
           <button
             type="button"
             onClick={() => setEditOpen(true)}
@@ -289,12 +298,7 @@ export default function ApplicationDetailsClient({ id }) {
 
       <RoundsSection applicationId={application._id} />
 
-      <section className="rounded-xl border border-dashed border-slate-300 bg-white p-5">
-        <h2 className="text-sm font-semibold text-slate-900">Emails & Attachments</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Manual email notes and attachment uploads will be added in Phase 5.
-        </p>
-      </section>
+      <ApplicationExtras applicationId={application._id} />
 
       <ApplicationFormModal
         open={editOpen}

@@ -210,7 +210,7 @@ export default function DashboardClient() {
             <div className="py-8 text-center">
               <p className="text-sm font-medium text-slate-700">No upcoming events</p>
               <p className="mt-1 text-xs text-slate-500">
-                Schedule a hiring round date or add reminders (Phase 7) to see them here.
+                Schedule a hiring round date or add reminders (Phase 6) to see them here.
               </p>
             </div>
           ) : (
@@ -221,8 +221,19 @@ export default function DashboardClient() {
                     href={`/applications/${event.applicationId}`}
                     className="block rounded-lg px-2 py-1 transition-colors hover:bg-slate-50"
                   >
-                    <div className="truncate text-sm font-semibold text-slate-900">
-                      {event.title}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-semibold text-slate-900">
+                        {event.title}
+                      </span>
+                      <span
+                        className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                          event.type === "reminder"
+                            ? "border-amber-200 bg-amber-50 text-amber-700"
+                            : "border-sky-200 bg-sky-50 text-sky-700"
+                        }`}
+                      >
+                        {event.type === "reminder" ? "Reminder" : "Round"}
+                      </span>
                     </div>
                     <div className="truncate text-xs text-slate-600">
                       {event.companyName}

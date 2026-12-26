@@ -400,7 +400,10 @@ export default function RoundsSection({ applicationId }) {
           setFormOpen(false);
           setEditingRound(null);
         }}
-        onSaved={loadRounds}
+        onSaved={() => {
+          loadRounds();
+          window.dispatchEvent(new Event("placed:reminders-updated"));
+        }}
       />
 
       <ConfirmModal

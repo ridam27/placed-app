@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/mongodb";
 import Application from "@/models/Application";
 import Round from "@/models/Round";
 import { ROUND_MODES, ROUND_RESULTS, ROUND_STATUSES } from "@/lib/constants";
+import { logActivity, syncAutoRoundReminders } from "@/lib/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -86,8 +87,8 @@ export async function POST(request, context) {
     }
 
     await connectDB();
-    const appExists = await Application.exists({ _id: id });
-    if (!appExists) {
+    const appDoc = await Application.findById(id).select("_id companyName").lean();
+    if (!appDoc) {
       return NextResponse.json({ error: "Application not found" }, { status: 404 });
     }
 
@@ -114,6 +115,15 @@ export async function POST(request, context) {
     });
 
     await Application.findByIdAndUpdate(id, { $set: { updatedAt: new Date() } });
+
+    await logActivity({
+      applicationId: id,
+      roundId: round._id,
+      eventType: "round_added",
+      details: `Round added: "${name}" (${status})`,
+    });
+
+    await syncAutoRoundReminders({ application: appDoc, round });
 
     return NextResponse.json({ round }, { status: 201 });
   } catch (error) {

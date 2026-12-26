@@ -4,7 +4,13 @@ import { connectDB } from "@/lib/mongodb";
 import Application from "@/models/Application";
 import Round from "@/models/Round";
 import Resume from "@/models/Resume";
-import { APPLICATION_STATUSES, isValidHttpUrl } from "@/lib/constants";
+import Reminder from "@/models/Reminder";
+import {
+  APPLICATION_STATUSES,
+  getCurrentRound,
+  isValidHttpUrl,
+} from "@/lib/constants";
+import { logActivity } from "@/lib/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +44,18 @@ export async function GET(request) {
     const status = (searchParams.get("status") || "").trim();
     const archived = (searchParams.get("archived") || "false").trim();
     const resumeFilter = (searchParams.get("resumeId") || "").trim();
+    const roundFilter = (searchParams.get("round") || "").trim();
+    const upcomingOnly = searchParams.get("upcoming") === "true";
+    const sortKey = (searchParams.get("sort") || "updated_desc").trim();
     const limitParam = parseInt(searchParams.get("limit") || "0", 10);
+
+    const sortOptions = {
+      updated_desc: { updatedAt: -1 },
+      applied_desc: { applicationDate: -1, createdAt: -1 },
+      applied_asc: { applicationDate: 1, createdAt: 1 },
+      company_asc: { companyName: 1, jobRole: 1 },
+    };
+    const sortSpec = sortOptions[sortKey] || sortOptions.updated_desc;
 
     const query = {};
 
@@ -76,8 +93,8 @@ export async function GET(request) {
       query.$or = [{ companyName: regex }, { jobRole: regex }];
     }
 
-    let cursor = Application.find(query).sort({ updatedAt: -1 });
-    if (limitParam > 0 && limitParam <= 100) {
+    let cursor = Application.find(query).sort(sortSpec);
+    if (limitParam > 0 && limitParam <= 100 && !roundFilter && !upcomingOnly) {
       cursor = cursor.limit(limitParam);
     }
 
@@ -91,10 +108,9 @@ export async function GET(request) {
       ),
     ];
 
-    let roundsByApp = new Map();
-    let resumeById = new Map();
+    const now = new Date();
 
-    const [rounds, resumes] = await Promise.all([
+    const [rounds, resumes, activeReminders, distinctRoundNames] = await Promise.all([
       appIds.length > 0
         ? Round.find({ applicationId: { $in: appIds } })
             .sort({ order: 1, createdAt: 1 })
@@ -106,26 +122,81 @@ export async function GET(request) {
             .select("_id name archivedAt")
             .lean()
         : Promise.resolve([]),
+      appIds.length > 0
+        ? Reminder.find({ applicationId: { $in: appIds } })
+            .select("_id applicationId remindAt eventAt status")
+            .lean()
+        : Promise.resolve([]),
+      Round.distinct("name"),
     ]);
 
-    roundsByApp = rounds.reduce((map, round) => {
+    const roundsByApp = rounds.reduce((map, round) => {
       const key = round.applicationId.toString();
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(round);
       return map;
     }, new Map());
 
-    resumeById = new Map(resumes.map((r) => [r._id.toString(), r]));
+    const remindersByApp = activeReminders.reduce((map, rem) => {
+      const key = rem.applicationId.toString();
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(rem);
+      return map;
+    }, new Map());
 
-    const hydrated = applications.map((app) => ({
-      ...app,
-      rounds: roundsByApp.get(app._id.toString()) || [],
-      resume: app.resumeId
-        ? resumeById.get(app.resumeId.toString()) || null
-        : null,
-    }));
+    const resumeById = new Map(resumes.map((r) => [r._id.toString(), r]));
 
-    return NextResponse.json({ applications: hydrated });
+    let hydrated = applications.map((app) => {
+      const appKey = app._id.toString();
+      const appRounds = roundsByApp.get(appKey) || [];
+      const appReminders = remindersByApp.get(appKey) || [];
+      const currentRound = getCurrentRound(appRounds);
+      const hasUpcomingRound = appRounds.some(
+        (r) =>
+          r.scheduledAt &&
+          new Date(r.scheduledAt) >= now &&
+          r.status !== "Cancelled" &&
+          r.status !== "Completed" &&
+          r.result !== "Cancelled"
+      );
+      const hasUpcomingEvent = hasUpcomingRound || appReminders.length > 0;
+
+      return {
+        ...app,
+        rounds: appRounds,
+        currentRound,
+        hasUpcomingEvent,
+        upcomingReminderCount: appReminders.length,
+        resume: app.resumeId
+          ? resumeById.get(app.resumeId.toString()) || null
+          : null,
+      };
+    });
+
+    if (roundFilter && roundFilter !== "all") {
+      if (roundFilter === "none") {
+        hydrated = hydrated.filter((a) => !a.currentRound);
+      } else {
+        const needle = roundFilter.toLowerCase();
+        hydrated = hydrated.filter(
+          (a) => a.currentRound && a.currentRound.name.toLowerCase() === needle
+        );
+      }
+    }
+
+    if (upcomingOnly) {
+      hydrated = hydrated.filter((a) => a.hasUpcomingEvent);
+    }
+
+    if (limitParam > 0 && limitParam <= 100) {
+      hydrated = hydrated.slice(0, limitParam);
+    }
+
+    const availableRounds = [...new Set(distinctRoundNames.filter(Boolean))].sort(
+      (a, b) => a.localeCompare(b)
+    );
+
+    return NextResponse.json({ applications: hydrated, availableRounds });
   } catch (error) {
     return handleDbError(error);
   }
@@ -176,18 +247,20 @@ export async function POST(request) {
     }
 
     let resumeId = null;
+    let resumeName = null;
     if (body.resumeId) {
       if (!mongoose.Types.ObjectId.isValid(body.resumeId)) {
         return NextResponse.json({ error: "Invalid resumeId" }, { status: 400 });
       }
-      const exists = await Resume.exists({ _id: body.resumeId });
-      if (!exists) {
+      const resumeDoc = await Resume.findById(body.resumeId).select("_id name").lean();
+      if (!resumeDoc) {
         return NextResponse.json(
           { error: "Selected resume was not found" },
           { status: 400 }
         );
       }
-      resumeId = body.resumeId;
+      resumeId = resumeDoc._id;
+      resumeName = resumeDoc.name;
     }
 
     const application = await Application.create({
@@ -202,6 +275,20 @@ export async function POST(request) {
       additionalInfo,
       archivedAt: null,
     });
+
+    await logActivity({
+      applicationId: application._id,
+      eventType: "application_created",
+      details: `Application created for ${companyName} — ${jobRole} (${status})`,
+    });
+
+    if (resumeName) {
+      await logActivity({
+        applicationId: application._id,
+        eventType: "resume_selected",
+        details: `Resume selected: "${resumeName}"`,
+      });
+    }
 
     return NextResponse.json({ application }, { status: 201 });
   } catch (error) {

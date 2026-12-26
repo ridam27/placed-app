@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import Application from "@/models/Application";
 import Round from "@/models/Round";
+import { logActivity } from "@/lib/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,11 @@ export async function PATCH(request, context) {
 
     await Round.bulkWrite(ops);
     await Application.findByIdAndUpdate(id, { $set: { updatedAt: new Date() } });
+    await logActivity({
+      applicationId: id,
+      eventType: "rounds_reordered",
+      details: "Hiring rounds reordered",
+    });
 
     const rounds = await Round.find({ applicationId: id })
       .sort({ order: 1, createdAt: 1 })

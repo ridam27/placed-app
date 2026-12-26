@@ -4,7 +4,10 @@ import { connectDB } from "@/lib/mongodb";
 import Application from "@/models/Application";
 import Round from "@/models/Round";
 import Resume from "@/models/Resume";
+import Reminder from "@/models/Reminder";
+import ActivityLog from "@/models/ActivityLog";
 import { APPLICATION_STATUSES, isValidHttpUrl } from "@/lib/constants";
+import { logActivity } from "@/lib/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -156,9 +159,17 @@ export async function PATCH(request, context) {
 
     await connectDB();
 
+    const prevApp = await Application.findById(id).lean();
+    if (!prevApp) {
+      return NextResponse.json({ error: "Application not found" }, { status: 404 });
+    }
+
+    let nextResumeDoc = null;
     if (updates.resumeId) {
-      const exists = await Resume.exists({ _id: updates.resumeId });
-      if (!exists) {
+      nextResumeDoc = await Resume.findById(updates.resumeId)
+        .select("_id name archivedAt")
+        .lean();
+      if (!nextResumeDoc) {
         return NextResponse.json(
           { error: "Selected resume was not found" },
           { status: 400 }
@@ -172,14 +183,51 @@ export async function PATCH(request, context) {
       { new: true, runValidators: true }
     ).lean();
 
-    if (!application) {
-      return NextResponse.json({ error: "Application not found" }, { status: 404 });
+    if (updates.status && updates.status !== prevApp.status) {
+      await logActivity({
+        applicationId: id,
+        eventType: "application_status_updated",
+        details: `Application status changed from ${prevApp.status} to ${updates.status}`,
+      });
+    }
+
+    if (updates.archivedAt !== undefined) {
+      const wasArchived = Boolean(prevApp.archivedAt);
+      const isNowArchived = Boolean(updates.archivedAt);
+      if (!wasArchived && isNowArchived) {
+        await logActivity({
+          applicationId: id,
+          eventType: "application_archived",
+          details: "Application archived",
+        });
+      } else if (wasArchived && !isNowArchived) {
+        await logActivity({
+          applicationId: id,
+          eventType: "application_restored",
+          details: "Application restored from archive",
+        });
+      }
+    }
+
+    if (updates.resumeId !== undefined) {
+      const prevResumeId = prevApp.resumeId ? prevApp.resumeId.toString() : null;
+      const newResumeId = updates.resumeId ? updates.resumeId.toString() : null;
+      if (prevResumeId !== newResumeId) {
+        await logActivity({
+          applicationId: id,
+          eventType: "resume_selected",
+          details: nextResumeDoc
+            ? `Resume selected: "${nextResumeDoc.name}"`
+            : "Resume selection cleared",
+        });
+      }
     }
 
     const resume = application.resumeId
-      ? await Resume.findById(application.resumeId)
+      ? nextResumeDoc ||
+        (await Resume.findById(application.resumeId)
           .select("_id name archivedAt")
-          .lean()
+          .lean())
       : null;
 
     return NextResponse.json({ application: { ...application, resume } });
@@ -201,7 +249,11 @@ export async function DELETE(_request, context) {
       return NextResponse.json({ error: "Application not found" }, { status: 404 });
     }
 
-    await Round.deleteMany({ applicationId: id });
+    await Promise.all([
+      Round.deleteMany({ applicationId: id }),
+      Reminder.deleteMany({ applicationId: id }),
+      ActivityLog.deleteMany({ applicationId: id }),
+    ]);
 
     return NextResponse.json({ ok: true, id: deleted._id.toString() });
   } catch (error) {

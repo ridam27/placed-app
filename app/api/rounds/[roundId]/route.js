@@ -3,7 +3,9 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import Application from "@/models/Application";
 import Round from "@/models/Round";
+import Reminder from "@/models/Reminder";
 import { ROUND_MODES, ROUND_RESULTS, ROUND_STATUSES } from "@/lib/constants";
+import { logActivity, syncAutoRoundReminders } from "@/lib/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -117,19 +119,52 @@ export async function PATCH(request, context) {
     }
 
     await connectDB();
+
+    const prevRound = await Round.findById(roundId).lean();
+    if (!prevRound) {
+      return NextResponse.json({ error: "Round not found" }, { status: 404 });
+    }
+
     const round = await Round.findByIdAndUpdate(
       roundId,
       { $set: updates },
       { new: true, runValidators: true }
     ).lean();
 
-    if (!round) {
-      return NextResponse.json({ error: "Round not found" }, { status: 404 });
+    const appDoc = await Application.findByIdAndUpdate(
+      round.applicationId,
+      { $set: { updatedAt: new Date() } },
+      { new: false }
+    )
+      .select("_id companyName")
+      .lean();
+
+    if (updates.status && updates.status !== prevRound.status) {
+      await logActivity({
+        applicationId: round.applicationId,
+        roundId: round._id,
+        eventType: "round_status_updated",
+        details: `"${round.name}" status changed from ${prevRound.status} to ${updates.status}`,
+      });
     }
 
-    await Application.findByIdAndUpdate(round.applicationId, {
-      $set: { updatedAt: new Date() },
-    });
+    if (updates.result && updates.result !== prevRound.result) {
+      await logActivity({
+        applicationId: round.applicationId,
+        roundId: round._id,
+        eventType: "round_result_updated",
+        details: `"${round.name}" result changed from ${prevRound.result} to ${updates.result}`,
+      });
+    }
+
+    if (
+      updates.scheduledAt !== undefined ||
+      updates.name !== undefined ||
+      updates.status !== undefined ||
+      updates.result !== undefined
+    ) {
+      await syncAutoRoundReminders({ application: appDoc, round });
+    }
 
     return NextResponse.json({ round });
   } catch (error) {
@@ -167,8 +202,16 @@ export async function DELETE(_request, context) {
       );
     }
 
+    await Reminder.deleteMany({ roundId: deleted._id });
+
     await Application.findByIdAndUpdate(deleted.applicationId, {
       $set: { updatedAt: new Date() },
+    });
+
+    await logActivity({
+      applicationId: deleted.applicationId,
+      eventType: "round_deleted",
+      details: `Round deleted: "${deleted.name}"`,
     });
 
     return NextResponse.json({ ok: true, id: deleted._id.toString() });

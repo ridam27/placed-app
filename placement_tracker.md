@@ -109,27 +109,22 @@ If a resume name is referenced by an existing application, prevent
 accidental deletion or use archiving so existing application records do
 not lose their reference.
 
-## 7. Placement Emails and Document Attachments
+## 7. AI Email Extraction (No Storage)
 
-I want to manually add placement-related email information.
-
-Allow me to: - Add an email subject. - Add email content or notes. -
-Upload an email screenshot or PDF. - Link the email/document to an
-application. - Optionally associate it with a hiring round.
-
-### AI Extraction
-
-Use Gemini API only for extracting structured information from uploaded
-placement email screenshots or PDFs.
+Use Gemini API only for extracting structured information from **pasted
+placement email text** or a **temporarily uploaded email screenshot or
+PDF**. Uploaded files are processed strictly in memory and discarded
+immediately---never store email notes, screenshots, or PDFs on disk or
+in MongoDB.
 
 Possible extracted fields: - Company name. - Job role. - Round name. -
 Round date. - Round time. - Meeting link. - Instructions. - Result or
 status information.
 
-AI must only assist with extracting information from uploaded documents.
-Show extracted information in an editable review screen. Never save
-extracted information automatically; I must review and confirm before
-saving. Do not implement any other AI features.
+AI must only assist with extracting information from pasted email text
+or temporary uploads. Show extracted information in an editable review
+screen. Never save extracted information automatically; I must review
+and confirm before saving. Do not implement any other AI features.
 
 ## 8. Reminders and Events
 
@@ -152,7 +147,7 @@ Maintain a chronological activity history for each application.
 
 Examples: - Application created. - Round added. - Round status
 updated. - Round result updated. - Resume version selected. -
-Email/document attached. - Reminder created.
+Reminder created.
 
 Show the activity history on the application details page.
 
@@ -205,18 +200,6 @@ schema.
 
 These are resume labels only, not actual resume files.
 
-### `attachments`
-
--   applicationId
--   roundId (optional)
--   fileName
--   fileType
--   storageKey or fileUrl
--   uploadedAt
-
-This collection is only for placement-related email screenshots and
-PDFs.
-
 ### `reminders`
 
 -   applicationId
@@ -257,10 +240,11 @@ Build this in phases:
 2.  Implement application CRUD.
 3.  Implement dynamic hiring rounds and the visual timeline.
 4.  Implement the Resume Library with names only.
-5.  Implement email/document attachments.
-6.  Implement AI extraction with manual review and confirmation.
-7.  Implement reminders and activity history.
-8.  Implement search, filters, validation, and error handling.
+5.  Implement Gemini AI extraction (pasted email text and temporary
+    in-memory screenshot/PDF, no storage) with manual review and
+    confirmation.
+6.  Implement reminders and activity history.
+7.  Implement search, filters, validation, and error handling.
 
 After each phase: - Test the functionality. - Fix errors before moving
 forward. - Ensure frontend and backend are properly connected. - Keep
@@ -270,8 +254,8 @@ Do not create fake functionality or buttons that do nothing.
 
 **Final objective:** Deliver a working, single-user placement
 application tracker that lets me manage companies, applications, hiring
-rounds, resume versions by name, placement emails, and upcoming events
-without requiring an account or login.
+rounds, resume versions by name, and upcoming events without requiring
+an account or login.
 
 ## Security Note
 

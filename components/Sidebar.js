@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Briefcase,
   FileText,
+  Sparkles,
   Bell,
   Menu,
   X,
@@ -16,6 +17,7 @@ const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/applications", label: "Applications", icon: Briefcase },
   { href: "/resumes", label: "Resume Library", icon: FileText },
+  { href: "/extract", label: "AI Extract", icon: Sparkles },
   { href: "/reminders", label: "Reminders", icon: Bell },
 ];
 
