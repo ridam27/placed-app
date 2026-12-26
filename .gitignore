@@ -41,4 +41,15 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# Android build & local SDK config
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/*.iml
+android/app/*.iml
+*.apk
+*.aab
 .agents/
